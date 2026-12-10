@@ -1,4 +1,4 @@
-import { loginUser, registerUser, setToken } from "../api.js";
+import { checkHealth, loginUser, registerUser, setToken } from "../api.js";
 import { el } from "../format.js";
 
 export function createWordmark(size = 22) {
@@ -91,6 +91,31 @@ function buildPreviewPanel() {
 export function renderAuthScreen(mode, { onSignedIn, navigate }) {
   const isRegister = mode === "register";
   const errorBox = el("div", { className: "panel-error", role: "alert", "aria-live": "assertive", hidden: true });
+  const warmupBox = el(
+    "div",
+    {
+      className: "notice-tint",
+      style: "margin-bottom:18px;display:flex;flex-direction:column;gap:8px;",
+      "aria-live": "polite",
+    },
+    el("div", { style: "font-size:13px;font-weight:600;color:var(--ink-2);" }, "Connecting to the server, this can take a few seconds"),
+    el("div", { className: "skel-bar", style: "width:68%;" })
+  );
+
+  checkHealth(30000)
+    .then(() => {
+      warmupBox.hidden = true;
+    })
+    .catch(() => {
+      warmupBox.textContent = "";
+      warmupBox.appendChild(
+        el(
+          "div",
+          { style: "font-size:13px;color:var(--muted);" },
+          "Server is taking a moment to respond. You can still try signing in."
+        )
+      );
+    });
 
   const emailInput = el("input", {
     id: "auth-email",
@@ -214,6 +239,7 @@ export function renderAuthScreen(mode, { onSignedIn, navigate }) {
           ? "Track deadlines from messages, emails and receipts."
           : "Welcome back. Your deadlines are where you left them."
       ),
+      warmupBox,
       form,
       switchLine
     ),

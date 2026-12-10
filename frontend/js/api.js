@@ -1,6 +1,8 @@
-export const API_BASE = "http://127.0.0.1:8000";
+import { API_BASE } from "./config.js";
 
 const TOKEN_KEY = "duewise_token";
+const DEFAULT_TIMEOUT_MS = 45000;
+const HEALTH_TIMEOUT_MS = 30000;
 
 export function getToken() {
   return sessionStorage.getItem(TOKEN_KEY);
@@ -28,8 +30,29 @@ export function setUnauthorizedHandler(fn) {
   onUnauthorizedHandler = fn;
 }
 
+async function fetchWithTimeout(url, options, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (err) {
+    if (err && err.name === "AbortError") {
+      throw new ApiError(503, "The request timed out. Please try again.");
+    }
+    throw new ApiError(503, "Unable to reach the server. Please try again.");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function apiRequest(path, options = {}) {
-  const { method = "GET", body = null, auth = true, skipAuthRedirect = false } = options;
+  const {
+    method = "GET",
+    body = null,
+    auth = true,
+    skipAuthRedirect = false,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+  } = options;
   const headers = {};
   if (body !== null) {
     headers["Content-Type"] = "application/json";
@@ -41,16 +64,15 @@ async function apiRequest(path, options = {}) {
     }
   }
 
-  let response;
-  try {
-    response = await fetch(`${API_BASE}${path}`, {
+  const response = await fetchWithTimeout(
+    `${API_BASE}${path}`,
+    {
       method,
       headers,
       body: body !== null ? JSON.stringify(body) : undefined,
-    });
-  } catch (_err) {
-    throw new ApiError(503, "Unable to reach the server. Please try again.");
-  }
+    },
+    timeoutMs
+  );
 
   if (response.status === 401 && !skipAuthRedirect) {
     clearToken();
@@ -159,12 +181,25 @@ export function deleteAccount(password) {
   });
 }
 
+export function checkHealth(timeoutMs = HEALTH_TIMEOUT_MS) {
+  return apiRequest("/health", {
+    method: "GET",
+    auth: false,
+    skipAuthRedirect: true,
+    timeoutMs,
+  });
+}
+
 export async function exportIcsFile() {
   const token = getToken();
-  const response = await fetch(`${API_BASE}/deadlines/export.ics`, {
-    method: "GET",
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  });
+  const response = await fetchWithTimeout(
+    `${API_BASE}/deadlines/export.ics`,
+    {
+      method: "GET",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    },
+    DEFAULT_TIMEOUT_MS
+  );
 
   if (response.status === 401) {
     clearToken();
