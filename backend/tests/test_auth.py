@@ -201,3 +201,38 @@ def test_extraction_log_has_no_text_column(db_session: Session) -> None:
     expected = {"id", "user_id", "input_length", "items_returned", "success", "latency_ms", "created_at"}
     assert columns == expected
     assert not any("text" in name or "message" in name or "raw" in name for name in columns)
+
+
+def test_register_daily_new_user_cap_429(
+    client: TestClient,
+    db_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from datetime import time as dt_time
+    from app.config import APP_TZ
+
+    monkeypatch.setattr(get_settings(), "MAX_NEW_USERS_PER_DAY", 2)
+
+    now_local = datetime.now(APP_TZ)
+    day_start_utc = datetime.combine(now_local.date(), dt_time.min, tzinfo=APP_TZ).astimezone(
+        timezone.utc
+    )
+
+    # Yesterday's user must not count toward today's cap
+    db_session.add(
+        User(
+            email="yesterday@example.com",
+            password_hash="hashed",
+            created_at=day_start_utc - timedelta(minutes=5),
+        )
+    )
+    db_session.commit()
+
+    r1 = client.post("/auth/register", json={"email": "u1@example.com", "password": "strongpassword1"})
+    r2 = client.post("/auth/register", json={"email": "u2@example.com", "password": "strongpassword1"})
+    r3 = client.post("/auth/register", json={"email": "u3@example.com", "password": "strongpassword1"})
+
+    assert r1.status_code == 201
+    assert r2.status_code == 201
+    assert r3.status_code == 429
+    assert r3.json()["detail"] == "New sign-ups are paused for today, please try again tomorrow"

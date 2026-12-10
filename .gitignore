@@ -20,6 +20,10 @@ htmlcov/
 *.sqlite
 *.sqlite3
 
+# Evaluation outputs & private real messages
+backend/eval/results/
+backend/eval/data/real_messages.jsonl
+
 # IDE / OS
 .vscode/
 .idea/

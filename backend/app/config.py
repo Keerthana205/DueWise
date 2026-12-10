@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     GEMINI_MODEL: str = ""
     EXTRACTION_DAILY_LIMIT: int = 30
     GLOBAL_DAILY_AI_LIMIT: int = 300
+    MAX_NEW_USERS_PER_DAY: int = 50
 
     @field_validator("SECRET_KEY")
     @classmethod
@@ -33,7 +34,12 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins_list(self) -> list[str]:
-        return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+        origins: list[str] = []
+        for raw in self.CORS_ORIGINS.split(","):
+            cleaned = raw.strip().rstrip("/")
+            if cleaned:
+                origins.append(cleaned)
+        return origins
 
 
 @lru_cache

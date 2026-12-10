@@ -7,15 +7,16 @@ from eval.run_eval import main as run_eval_main
 from eval.score import score_evaluation
 
 DATASET_PATH = Path(__file__).resolve().parent.parent / "eval" / "data" / "messages.jsonl"
+REAL_DATASET_PATH = Path(__file__).resolve().parent.parent / "eval" / "data" / "real_messages.jsonl"
 
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 PHONE_10_PLUS_RE = re.compile(r"(?<!\d)(?:\d[\s\-().]*){10,}(?!\d)")
 HTTP_LINK_RE = re.compile(r"https?://", re.IGNORECASE)
 
 
-def _load_all_rows() -> list[dict]:
+def _load_all_rows(path: Path = DATASET_PATH) -> list[dict]:
     rows: list[dict] = []
-    with DATASET_PATH.open("r", encoding="utf-8") as fh:
+    with path.open("r", encoding="utf-8") as fh:
         for line in fh:
             if line.strip():
                 rows.append(json.loads(line))
@@ -23,29 +24,33 @@ def _load_all_rows() -> list[dict]:
 
 
 def test_messages_jsonl_has_no_emails_phones_or_http_links() -> None:
-    raw = DATASET_PATH.read_text(encoding="utf-8")
-    assert not EMAIL_RE.search(raw), "messages.jsonl must not contain email addresses"
-    assert not PHONE_10_PLUS_RE.search(raw), "messages.jsonl must not contain 10+ digit phone numbers"
-    assert not HTTP_LINK_RE.search(raw), "messages.jsonl must not contain http links"
+    for path in (DATASET_PATH, REAL_DATASET_PATH):
+        if not path.is_file():
+            continue
+        raw = path.read_text(encoding="utf-8")
+        assert not EMAIL_RE.search(raw), f"{path.name} must not contain email addresses"
+        assert not PHONE_10_PLUS_RE.search(raw), f"{path.name} must not contain 10+ digit phone numbers"
+        assert not HTTP_LINK_RE.search(raw), f"{path.name} must not contain http links"
 
 
 def test_messages_jsonl_structure_and_balance() -> None:
-    rows = _load_all_rows()
-    assert len(rows) == 40
+    rows = _load_all_rows(DATASET_PATH)
+    assert len(rows) == 20
+    assert all(r["source"] == "synthetic" for r in rows)
 
     dev = [r for r in rows if r["split"] == "dev"]
     test = [r for r in rows if r["split"] == "test"]
-    assert len(dev) == 20
-    assert len(test) == 20
+    assert len(dev) == 10
+    assert len(test) == 10
 
-    assert sum(1 for r in dev if r["source"] == "real") == 10
-    assert sum(1 for r in dev if r["source"] == "synthetic") == 10
-    assert sum(1 for r in test if r["source"] == "real") == 10
-    assert sum(1 for r in test if r["source"] == "synthetic") == 10
-
-    assert sum(1 for r in rows if r["category_group"] == "student") == 15
-    assert sum(1 for r in rows if r["category_group"] == "work") == 15
-    assert sum(1 for r in rows if r["category_group"] == "subscription") == 10
+    if REAL_DATASET_PATH.is_file():
+        real_rows = _load_all_rows(REAL_DATASET_PATH)
+        assert len(real_rows) == 20
+        assert all(r["source"] == "real" for r in real_rows)
+        all_rows = rows + real_rows
+        assert sum(1 for r in all_rows if r["category_group"] == "student") == 15
+        assert sum(1 for r in all_rows if r["category_group"] == "work") == 15
+        assert sum(1 for r in all_rows if r["category_group"] == "subscription") == 10
 
 
 def test_two_stage_scoring_title_match_and_field_accuracies() -> None:

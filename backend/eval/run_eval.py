@@ -34,20 +34,24 @@ from app.config import APP_TIMEZONE, get_settings  # noqa: E402
 from eval.score import score_evaluation  # noqa: E402
 
 DATASET_PATH = BACKEND_DIR / "eval" / "data" / "messages.jsonl"
+REAL_DATASET_PATH = BACKEND_DIR / "eval" / "data" / "real_messages.jsonl"
 RESULTS_DIR = BACKEND_DIR / "eval" / "results"
 MIN_INTERVAL_SECONDS = 6.2  # <= 10 requests per minute
 
 
 def _load_dataset(split: str) -> list[dict]:
     rows: list[dict] = []
-    with DATASET_PATH.open("r", encoding="utf-8") as fh:
-        for line in fh:
-            stripped = line.strip()
-            if not stripped:
-                continue
-            item = json.loads(stripped)
-            if item.get("split") == split:
-                rows.append(item)
+    for path in (DATASET_PATH, REAL_DATASET_PATH):
+        if not path.is_file():
+            continue
+        with path.open("r", encoding="utf-8") as fh:
+            for line in fh:
+                stripped = line.strip()
+                if not stripped:
+                    continue
+                item = json.loads(stripped)
+                if item.get("split") == split:
+                    rows.append(item)
     return rows
 
 
