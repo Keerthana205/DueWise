@@ -14,8 +14,11 @@ class Settings(BaseSettings):
     SECRET_KEY: str
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
     CORS_ORIGINS: str = "http://localhost:5500,http://127.0.0.1:5500"
-    GEMINI_API_KEY: str = ""
     AI_PROVIDER: str = "gemini"
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = ""
+    EXTRACTION_DAILY_LIMIT: int = 30
+    GLOBAL_DAILY_AI_LIMIT: int = 300
 
     @field_validator("SECRET_KEY")
     @classmethod
