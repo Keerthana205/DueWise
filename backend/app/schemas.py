@@ -232,3 +232,8 @@ class GroupedDeadlinesResponse(BaseModel):
 
 class SummaryResponse(BaseModel):
     items: list[str]
+
+
+class UsageResponse(BaseModel):
+    used: int
+    limit: int

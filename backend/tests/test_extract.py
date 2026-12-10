@@ -430,3 +430,58 @@ def test_extract_provider_429_maps_to_friendly_429_and_logs(
     assert len(logs) == 1
     assert logs[0].success is False
     assert logs[0].items_returned == 0
+
+
+def test_get_usage_unauthenticated_rejected(client: TestClient) -> None:
+    assert client.get("/usage").status_code == 401
+
+
+def test_get_usage_counts_kolkata_today_including_failures(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    headers = _register_and_login(client, email="usage@example.com")
+    user_id = client.get("/auth/me", headers=headers).json()["id"]
+
+    now_kolkata = datetime.now(KOLKATA_TZ)
+    day_start_utc = datetime.combine(now_kolkata.date(), time.min, tzinfo=KOLKATA_TZ).astimezone(
+        timezone.utc
+    )
+
+    # 1 log from yesterday (must not count)
+    db_session.add(
+        ExtractionLog(
+            user_id=user_id,
+            input_length=20,
+            items_returned=1,
+            success=True,
+            latency_ms=50,
+            created_at=day_start_utc - timedelta(minutes=2),
+        )
+    )
+    # 2 logs from today (1 success, 1 failure)
+    db_session.add(
+        ExtractionLog(
+            user_id=user_id,
+            input_length=30,
+            items_returned=2,
+            success=True,
+            latency_ms=100,
+            created_at=day_start_utc + timedelta(minutes=1),
+        )
+    )
+    db_session.add(
+        ExtractionLog(
+            user_id=user_id,
+            input_length=40,
+            items_returned=0,
+            success=False,
+            latency_ms=80,
+            created_at=day_start_utc + timedelta(minutes=5),
+        )
+    )
+    db_session.commit()
+
+    resp = client.get("/usage", headers=headers)
+    assert resp.status_code == 200
+    assert resp.json() == {"used": 2, "limit": 30}

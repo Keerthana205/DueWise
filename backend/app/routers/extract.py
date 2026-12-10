@@ -12,11 +12,21 @@ from app.rate_limit import (
     AI_UNAVAILABLE_MESSAGE,
     PROVIDER_BUSY_MESSAGE,
     enforce_ai_rate_limits,
+    get_user_daily_usage,
     log_ai_attempt,
 )
-from app.schemas import ExtractRequest, ExtractResponse
+from app.schemas import ExtractRequest, ExtractResponse, UsageResponse
 
 router = APIRouter(tags=["extract"])
+
+
+@router.get("/usage", response_model=UsageResponse)
+def get_usage(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> UsageResponse:
+    used_today, daily_limit, _now_local = get_user_daily_usage(db=db, user_id=current_user.id)
+    return UsageResponse(used=used_today, limit=daily_limit)
 
 
 @router.post("/extract", response_model=ExtractResponse)

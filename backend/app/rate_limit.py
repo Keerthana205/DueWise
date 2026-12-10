@@ -21,10 +21,29 @@ AI_INVALID_OUTPUT_MESSAGE = (
 )
 
 
+def get_user_daily_usage(db: Session, user_id: int) -> tuple[int, int, datetime]:
+    """Return (used_today, daily_limit, now_local) for the current Asia/Kolkata day."""
+    settings = get_settings()
+    now_local = datetime.now(APP_TZ)
+    day_start_utc = datetime.combine(now_local.date(), time.min, tzinfo=APP_TZ).astimezone(
+        timezone.utc
+    )
+    used_today = (
+        db.scalar(
+            select(func.count(ExtractionLog.id)).where(
+                ExtractionLog.user_id == user_id,
+                ExtractionLog.created_at >= day_start_utc,
+            )
+        )
+        or 0
+    )
+    return used_today, settings.EXTRACTION_DAILY_LIMIT, now_local
+
+
 def enforce_ai_rate_limits(db: Session, user_id: int) -> datetime:
     """Check global and per-user daily AI limits (midnight Asia/Kolkata) and return now in APP_TZ."""
     settings = get_settings()
-    now_local = datetime.now(APP_TZ)
+    used_today, daily_limit, now_local = get_user_daily_usage(db=db, user_id=user_id)
     day_start_utc = datetime.combine(now_local.date(), time.min, tzinfo=APP_TZ).astimezone(
         timezone.utc
     )
@@ -43,16 +62,7 @@ def enforce_ai_rate_limits(db: Session, user_id: int) -> datetime:
             detail=GLOBAL_CAPACITY_MESSAGE,
         )
 
-    used_today = (
-        db.scalar(
-            select(func.count(ExtractionLog.id)).where(
-                ExtractionLog.user_id == user_id,
-                ExtractionLog.created_at >= day_start_utc,
-            )
-        )
-        or 0
-    )
-    if used_today >= settings.EXTRACTION_DAILY_LIMIT:
+    if used_today >= daily_limit:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Daily extraction limit reached. Please try again tomorrow.",

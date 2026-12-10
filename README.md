@@ -60,3 +60,27 @@ Rule: tune the extraction prompt only on the `dev` split, and run the `test` spl
 python eval/run_eval.py --split dev
 python eval/run_eval.py --split test --final
 ```
+
+## Local Frontend Setup
+
+Serve the static `frontend/` directory from the project root:
+
+```bash
+python -m http.server 5500 --directory frontend
+```
+
+Then open `http://127.0.0.1:5500` in your browser (with the FastAPI backend running on `http://127.0.0.1:8000` and `CORS_ORIGINS` allowing `http://127.0.0.1:5500`).
+
+Run frontend unit tests with Node:
+
+```bash
+node --test frontend/tests/format.test.mjs
+```
+
+### Font License
+
+The self-hosted Hanken Grotesk font files in `frontend/fonts/` are licensed under the SIL Open Font License 1.1 (`frontend/fonts/OFL.txt`).
+
+## TODO
+
+- [ ] Replace `[contact email to be added]` in `frontend/js/screens/legal.js` with your real contact email.
