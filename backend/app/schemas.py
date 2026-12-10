@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 import re
 from typing import Annotated, Literal
 from pydantic import BaseModel, BeforeValidator, ConfigDict, EmailStr, Field, field_validator
@@ -30,9 +30,28 @@ def _normalize_due_time(value: object) -> object:
     return None
 
 
+def _ensure_utc(value: object) -> object:
+    if isinstance(value, datetime) and value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value
+
+
+def _validate_strict_due_time(value: str | None) -> str | None:
+    if value is None:
+        return None
+    cleaned = value.strip()
+    if not cleaned:
+        return None
+    if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", cleaned):
+        raise ValueError("due_time must be in HH:MM 24-hour format.")
+    return cleaned
+
+
 NormalizedEmail = Annotated[EmailStr, BeforeValidator(_normalize_email)]
+UtcDateTime = Annotated[datetime, BeforeValidator(_ensure_utc)]
 DeadlineCategory = Literal["student", "work", "subscription", "other"]
 DeadlinePriority = Literal["low", "medium", "high"]
+DeadlineStatus = Literal["open", "done"]
 
 
 class RegisterRequest(BaseModel):
@@ -54,12 +73,16 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class DeleteAccountRequest(BaseModel):
+    password: str = Field(min_length=1)
+
+
 class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
     email: EmailStr
-    created_at: datetime
+    created_at: UtcDateTime
 
 
 class TokenResponse(BaseModel):
@@ -96,3 +119,116 @@ class ExtractedDeadline(BaseModel):
 
 class ExtractResponse(BaseModel):
     deadlines: list[ExtractedDeadline]
+
+
+class DeadlineCreateItem(BaseModel):
+    title: str
+    due_date: date
+    due_time: str | None = None
+    category: DeadlineCategory
+    priority: DeadlinePriority = "medium"
+    notes: str | None = None
+
+    @field_validator("title")
+    @classmethod
+    def validate_title(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Title must not be blank.")
+        if len(cleaned) > 120:
+            raise ValueError("Title must not exceed 120 characters.")
+        return cleaned
+
+    @field_validator("due_time")
+    @classmethod
+    def validate_due_time(cls, value: str | None) -> str | None:
+        return _validate_strict_due_time(value)
+
+    @field_validator("notes")
+    @classmethod
+    def validate_notes(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            return None
+        if len(cleaned) > 500:
+            raise ValueError("Notes must not exceed 500 characters.")
+        return cleaned
+
+
+class DeadlinesCreateRequest(BaseModel):
+    items: list[DeadlineCreateItem] = Field(min_length=1, max_length=10)
+
+
+class DeadlineUpdateRequest(BaseModel):
+    title: str | None = None
+    due_date: date | None = None
+    due_time: str | None = None
+    category: DeadlineCategory | None = None
+    priority: DeadlinePriority | None = None
+    status: DeadlineStatus | None = None
+    notes: str | None = None
+
+    @field_validator("title")
+    @classmethod
+    def validate_title(cls, value: str | None) -> str | None:
+        if value is None:
+            raise ValueError("Title must not be null.")
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Title must not be blank.")
+        if len(cleaned) > 120:
+            raise ValueError("Title must not exceed 120 characters.")
+        return cleaned
+
+    @field_validator("due_date")
+    @classmethod
+    def validate_due_date(cls, value: date | None) -> date | None:
+        if value is None:
+            raise ValueError("due_date must not be null.")
+        return value
+
+    @field_validator("due_time")
+    @classmethod
+    def validate_due_time(cls, value: str | None) -> str | None:
+        return _validate_strict_due_time(value)
+
+    @field_validator("notes")
+    @classmethod
+    def validate_notes(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            return None
+        if len(cleaned) > 500:
+            raise ValueError("Notes must not exceed 500 characters.")
+        return cleaned
+
+
+class DeadlineResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
+    due_at: UtcDateTime
+    all_day: bool
+    category: DeadlineCategory
+    priority: DeadlinePriority
+    status: DeadlineStatus
+    notes: str | None
+    created_at: UtcDateTime
+    updated_at: UtcDateTime
+
+
+class GroupedDeadlinesResponse(BaseModel):
+    overdue: list[DeadlineResponse]
+    today: list[DeadlineResponse]
+    this_week: list[DeadlineResponse]
+    later: list[DeadlineResponse]
+    done: list[DeadlineResponse] = []
+
+
+class SummaryResponse(BaseModel):
+    items: list[str]

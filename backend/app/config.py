@@ -1,6 +1,10 @@
 from functools import lru_cache
+from zoneinfo import ZoneInfo
 from pydantic import ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+APP_TIMEZONE = "Asia/Kolkata"
+APP_TZ = ZoneInfo(APP_TIMEZONE)
 
 
 class Settings(BaseSettings):
