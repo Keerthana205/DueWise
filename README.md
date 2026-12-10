@@ -51,3 +51,12 @@ uvicorn app.main:app --reload
 ```bash
 pytest -v
 ```
+
+## Accuracy Evaluation
+
+Rule: tune the extraction prompt only on the `dev` split, and run the `test` split only at the end with `--final` after all real `test` slots are labeled.
+
+```bash
+python eval/run_eval.py --split dev
+python eval/run_eval.py --split test --final
+```
