@@ -30,6 +30,8 @@ const state = {
   deadlinesById: new Map(),
   banner: null,
   cleanup: null,
+  shell: null,
+  deadlinesCache: { groupedOpen: null, doneItems: null },
 };
 
 const ROUTE_TITLES = {
@@ -53,8 +55,11 @@ function navigate(hash) {
 
 setUnauthorizedHandler(() => {
   state.user = null;
+  state.counts = { today: 0, overdue: 0 };
   state.reviewItems = [];
   state.deadlinesById.clear();
+  state.shell = null;
+  state.deadlinesCache = { groupedOpen: null, doneItems: null };
   navigate("#/signin");
 });
 
@@ -105,11 +110,68 @@ function updateSidebarBadges({ today = 0, overdue = 0 }) {
   }
 }
 
-function buildAppShell(route, contentNode) {
-  const isDeadlines =
-    route === "#/deadlines" || route.startsWith("#/edit/");
-  const isAdd = route === "#/add" || route === "#/review";
-  const isManual = route === "#/manual";
+function setNavItemActive(link, isActive) {
+  link.className = `nav-item${isActive ? " active" : ""}`;
+  if (isActive) {
+    link.setAttribute("aria-current", "page");
+  } else {
+    link.removeAttribute("aria-current");
+  }
+}
+
+function buildMobileTop(route, email) {
+  if (route === "#/add") {
+    return el(
+      "header",
+      { className: "mobile-topbar" },
+      el("a", { href: "#/deadlines", className: "mobile-back-link" }, "Deadlines"),
+      createLogo("dark", 20)
+    );
+  }
+  if (route === "#/review" || route === "#/manual" || route.startsWith("#/edit/")) {
+    const backTarget = route === "#/review" ? "#/add" : "#/deadlines";
+    return el(
+      "header",
+      { className: "mobile-topbar" },
+      el("a", { href: backTarget, className: "mobile-back-link" }, "Back"),
+      createLogo("dark", 20)
+    );
+  }
+  return el(
+    "header",
+    { className: "mobile-topbar" },
+    createLogo("dark", 20),
+    el(
+      "a",
+      {
+        href: "#/settings",
+        className: "initials-circle",
+        "aria-label": email ? `Account settings for ${email}` : "Account settings",
+      },
+      getInitials(email)
+    )
+  );
+}
+
+function buildMobileBottom(route) {
+  if (route !== "#/deadlines") return null;
+  return el(
+    "div",
+    { className: "mobile-bottom-bar" },
+    el(
+      "a",
+      { href: "#/add", className: "btn-pill btn-teal btn-block" },
+      createPlusCircle("amber"),
+      "Add from text"
+    )
+  );
+}
+
+function ensureAppShell() {
+  if (state.shell && root.contains(state.shell.rootEl)) {
+    return state.shell;
+  }
+
   const email = state.user ? state.user.email : "";
 
   const overdueBadge = el(
@@ -131,6 +193,23 @@ function buildAppShell(route, contentNode) {
     String(state.counts.today)
   );
 
+  const navDeadlines = el(
+    "a",
+    { href: "#/deadlines", className: "nav-item" },
+    el("span", {}, "Deadlines"),
+    el("span", { className: "nav-badges" }, overdueBadge, todayBadge)
+  );
+  const navAdd = el(
+    "a",
+    { href: "#/add", className: "nav-item" },
+    el("span", {}, "Add from text")
+  );
+  const navManual = el(
+    "a",
+    { href: "#/manual", className: "nav-item" },
+    el("span", {}, "Add manually")
+  );
+
   const sidebar = el(
     "aside",
     { className: "sidebar" },
@@ -139,22 +218,9 @@ function buildAppShell(route, contentNode) {
     el(
       "nav",
       { className: "sidebar-nav", "aria-label": "Main" },
-      el(
-        "a",
-        { href: "#/deadlines", className: `nav-item${isDeadlines ? " active" : ""}` },
-        el("span", {}, "Deadlines"),
-        el("span", { className: "nav-badges" }, overdueBadge, todayBadge)
-      ),
-      el(
-        "a",
-        { href: "#/add", className: `nav-item${isAdd ? " active" : ""}` },
-        el("span", {}, "Add from text")
-      ),
-      el(
-        "a",
-        { href: "#/manual", className: `nav-item${isManual ? " active" : ""}` },
-        el("span", {}, "Add manually")
-      )
+      navDeadlines,
+      navAdd,
+      navManual
     ),
     el(
       "div",
@@ -204,54 +270,54 @@ function buildAppShell(route, contentNode) {
     )
   );
 
-  let mobileTop;
-  if (route === "#/add") {
-    mobileTop = el(
-      "header",
-      { className: "mobile-topbar" },
-      el("a", { href: "#/deadlines", className: "mobile-back-link" }, "Deadlines"),
-      createLogo("dark", 20)
-    );
-  } else if (route === "#/review" || route === "#/manual" || route.startsWith("#/edit/")) {
-    const backTarget = route === "#/review" ? "#/add" : "#/deadlines";
-    mobileTop = el(
-      "header",
-      { className: "mobile-topbar" },
-      el("a", { href: backTarget, className: "mobile-back-link" }, "Back"),
-      createLogo("dark", 20)
-    );
-  } else {
-    mobileTop = el(
-      "header",
-      { className: "mobile-topbar" },
-      createLogo("dark", 20),
-      el(
-        "a",
-        {
-          href: "#/settings",
-          className: "initials-circle",
-          "aria-label": email ? `Account settings for ${email}` : "Account settings",
-        },
-        getInitials(email)
-      )
-    );
+  const mobileTopEl = buildMobileTop("#/deadlines", email);
+  const contentEl = el("main", { className: "main-col" });
+  const rootEl = el("div", { className: "app-shell" }, sidebar, mobileTopEl, contentEl);
+
+  root.textContent = "";
+  root.appendChild(rootEl);
+
+  state.shell = {
+    rootEl,
+    navDeadlines,
+    navAdd,
+    navManual,
+    mobileTopEl,
+    contentEl,
+    mobileBottomEl: null,
+  };
+  return state.shell;
+}
+
+function mountShellRoute(route, screenNode) {
+  const shell = ensureAppShell();
+  const isDeadlines = route === "#/deadlines" || route.startsWith("#/edit/");
+  const isAdd = route === "#/add" || route === "#/review";
+  const isManual = route === "#/manual";
+  const email = state.user ? state.user.email : "";
+
+  setNavItemActive(shell.navDeadlines, isDeadlines);
+  setNavItemActive(shell.navAdd, isAdd);
+  setNavItemActive(shell.navManual, isManual);
+
+  const nextMobileTop = buildMobileTop(route, email);
+  shell.rootEl.replaceChild(nextMobileTop, shell.mobileTopEl);
+  shell.mobileTopEl = nextMobileTop;
+
+  shell.rootEl.replaceChild(screenNode, shell.contentEl);
+  shell.contentEl = screenNode;
+
+  const nextMobileBottom = buildMobileBottom(route);
+  if (shell.mobileBottomEl && nextMobileBottom) {
+    shell.rootEl.replaceChild(nextMobileBottom, shell.mobileBottomEl);
+    shell.mobileBottomEl = nextMobileBottom;
+  } else if (shell.mobileBottomEl) {
+    shell.rootEl.removeChild(shell.mobileBottomEl);
+    shell.mobileBottomEl = null;
+  } else if (nextMobileBottom) {
+    shell.rootEl.appendChild(nextMobileBottom);
+    shell.mobileBottomEl = nextMobileBottom;
   }
-
-  const mobileBottom =
-    route === "#/deadlines"
-      ? el(
-          "div",
-          { className: "mobile-bottom-bar" },
-          el(
-            "a",
-            { href: "#/add", className: "btn-pill btn-teal btn-block" },
-            createPlusCircle("amber"),
-            "Add from text"
-          )
-        )
-      : null;
-
-  return el("div", { className: "app-shell" }, sidebar, mobileTop, contentNode, mobileBottom);
 }
 
 async function renderRoute() {
@@ -276,8 +342,10 @@ async function renderRoute() {
     if (!state.user && getToken()) {
       await refreshSessionAndUsage();
     }
+    state.shell = null;
     root.textContent = "";
     root.appendChild(renderLegalScreen({ user: state.user }));
+    window.scrollTo(0, 0);
     return;
   }
 
@@ -293,6 +361,7 @@ async function renderRoute() {
   }
 
   if (normalizedRoute === "#/signin" || normalizedRoute === "#/register") {
+    state.shell = null;
     root.textContent = "";
     root.appendChild(
       renderAuthScreen(normalizedRoute === "#/register" ? "register" : "signin", {
@@ -300,6 +369,7 @@ async function renderRoute() {
         navigate,
       })
     );
+    window.scrollTo(0, 0);
     return;
   }
 
@@ -317,6 +387,7 @@ async function renderRoute() {
       navigate,
       refreshUsage,
       updateSidebarBadges,
+      deadlinesCache: state.deadlinesCache,
       cacheDeadlines: (items) => {
         for (const item of items) {
           state.deadlinesById.set(item.id, item);
@@ -378,15 +449,18 @@ async function renderRoute() {
       onSignedOut: () => {
         clearToken();
         state.user = null;
+        state.counts = { today: 0, overdue: 0 };
         state.reviewItems = [];
         state.deadlinesById.clear();
+        state.shell = null;
+        state.deadlinesCache = { groupedOpen: null, doneItems: null };
       },
       navigate,
     });
   }
 
-  root.textContent = "";
-  root.appendChild(buildAppShell(normalizedRoute, screenNode));
+  mountShellRoute(normalizedRoute, screenNode);
+  window.scrollTo(0, 0);
 }
 
 window.addEventListener("hashchange", renderRoute);

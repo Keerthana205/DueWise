@@ -49,6 +49,7 @@ export function renderDeadlinesScreen({
   navigate,
   refreshUsage,
   updateSidebarBadges,
+  deadlinesCache = { groupedOpen: null, doneItems: null },
   cacheDeadlines,
   consumeBanner,
 }) {
@@ -57,8 +58,11 @@ export function renderDeadlinesScreen({
   let confirmDeleteId = null;
   let mobileMenuId = null;
   let countdownInterval = null;
-  let hasLoadedOnce = false;
+  let cachedGroupedOpen = deadlinesCache.groupedOpen || null;
+  let cachedDoneItems = deadlinesCache.doneItems || null;
+  let hasLoadedOnce = Boolean(cachedGroupedOpen);
   const filterPillMap = new Map();
+  const showCompletedBtns = [];
 
   const container = el("main", { className: "main-col" });
   const bannerSlot = el("div", { role: "status", "aria-live": "polite", hidden: true });
@@ -99,25 +103,38 @@ export function renderDeadlinesScreen({
     }
   }
 
+  function syncShowCompletedButtons() {
+    for (const btn of showCompletedBtns) {
+      btn.setAttribute("aria-pressed", String(showCompleted));
+    }
+  }
+
   function buildShowCompletedToggle(idSuffix) {
+    const toggleBtn = el(
+      "button",
+      {
+        type: "button",
+        className: "switch-pill",
+        "aria-labelledby": `show-completed-lbl-${idSuffix}`,
+        "aria-pressed": String(showCompleted),
+        onClick: async () => {
+          showCompleted = !showCompleted;
+          syncShowCompletedButtons();
+          if (showCompleted && cachedDoneItems === null) {
+            await fetchDoneItems();
+          } else {
+            renderListFromCache();
+          }
+        },
+      },
+      el("span", { className: "switch-knob" })
+    );
+    showCompletedBtns.push(toggleBtn);
     return el(
       "div",
       { className: "show-completed-wrap" },
       el("span", { id: `show-completed-lbl-${idSuffix}` }, "Show completed"),
-      el(
-        "button",
-        {
-          type: "button",
-          className: "switch-pill",
-          "aria-labelledby": `show-completed-lbl-${idSuffix}`,
-          "aria-pressed": String(showCompleted),
-          onClick: () => {
-            showCompleted = !showCompleted;
-            loadData();
-          },
-        },
-        el("span", { className: "switch-knob" })
-      )
+      toggleBtn
     );
   }
 
@@ -185,7 +202,7 @@ export function renderDeadlinesScreen({
             if (activeCategory === t.key) return;
             activeCategory = t.key;
             syncFilterPills(null);
-            loadData();
+            renderListFromCache();
           },
         },
         labelNode,
@@ -225,6 +242,8 @@ export function renderDeadlinesScreen({
           toggleBtn.disabled = true;
           try {
             await updateDeadline(item.id, { status: isDone ? "open" : "done" });
+            cachedDoneItems = null;
+            deadlinesCache.doneItems = null;
             await loadData();
           } catch (err) {
             showBanner(err.detail || "Could not update status.", true);
@@ -260,6 +279,8 @@ export function renderDeadlinesScreen({
                 try {
                   await deleteDeadline(item.id);
                   confirmDeleteId = null;
+                  cachedDoneItems = null;
+                  deadlinesCache.doneItems = null;
                   await loadData();
                 } catch (err) {
                   showBanner(err.detail || "Could not delete deadline.", true);
@@ -276,7 +297,7 @@ export function renderDeadlinesScreen({
               onClick: (e) => {
                 e.stopPropagation();
                 confirmDeleteId = null;
-                loadData();
+                renderListFromCache();
               },
             },
             "Keep"
@@ -305,7 +326,7 @@ export function renderDeadlinesScreen({
               onClick: (e) => {
                 e.stopPropagation();
                 confirmDeleteId = item.id;
-                loadData();
+                renderListFromCache();
               },
             },
             "Delete"
@@ -320,7 +341,7 @@ export function renderDeadlinesScreen({
           if (window.innerWidth <= 899) {
             mobileMenuId = mobileMenuId === item.id ? null : item.id;
             confirmDeleteId = null;
-            loadData();
+            renderListFromCache();
           }
         },
       },
@@ -371,6 +392,8 @@ export function renderDeadlinesScreen({
                       await deleteDeadline(item.id);
                       confirmDeleteId = null;
                       mobileMenuId = null;
+                      cachedDoneItems = null;
+                      deadlinesCache.doneItems = null;
                       await loadData();
                     } catch (err) {
                       showBanner(err.detail || "Could not delete deadline.", true);
@@ -386,7 +409,7 @@ export function renderDeadlinesScreen({
                   className: "btn-pill btn-outline-line",
                   onClick: () => {
                     confirmDeleteId = null;
-                    loadData();
+                    renderListFromCache();
                   },
                 },
                 "Keep"
@@ -403,6 +426,8 @@ export function renderDeadlinesScreen({
                   onClick: async () => {
                     await updateDeadline(item.id, { status: isDone ? "open" : "done" });
                     mobileMenuId = null;
+                    cachedDoneItems = null;
+                    deadlinesCache.doneItems = null;
                     await loadData();
                   },
                 },
@@ -427,7 +452,7 @@ export function renderDeadlinesScreen({
                   className: "btn-pill btn-outline-red",
                   onClick: () => {
                     confirmDeleteId = item.id;
-                    loadData();
+                    renderListFromCache();
                   },
                 },
                 "Delete"
@@ -626,127 +651,199 @@ export function renderDeadlinesScreen({
     railSlot.appendChild(exportBtn);
   }
 
-  async function loadData() {
-    if (!hasLoadedOnce) {
-      listSlot.textContent = "";
-      listSlot.appendChild(buildListSkeleton());
-    } else {
-      listSlot.classList.add("is-updating");
+  function renderListFromCache() {
+    if (!cachedGroupedOpen) return;
+
+    const filterByCat = (items) =>
+      activeCategory ? items.filter((d) => d.category === activeCategory) : items;
+
+    const sections = [
+      { key: "overdue", label: "Overdue", items: filterByCat(cachedGroupedOpen.overdue) },
+      { key: "today", label: "Today", items: filterByCat(cachedGroupedOpen.today) },
+      { key: "this_week", label: "This week", items: filterByCat(cachedGroupedOpen.this_week) },
+      { key: "later", label: "Later", items: filterByCat(cachedGroupedOpen.later) },
+    ].filter((s) => s.items.length > 0);
+
+    const prevHeight = listSlot.offsetHeight;
+    if (prevHeight > 0) {
+      listSlot.style.minHeight = `${prevHeight}px`;
     }
 
-    try {
-      const requests = [
-        listDeadlines({ status: "open", category: activeCategory }),
-        listDeadlines({ status: "open" }),
-      ];
-      if (showCompleted) {
-        requests.push(listDeadlines({ status: "done", category: activeCategory }));
-      }
-      const [groupedOpen, allOpen, groupedDone] = await Promise.all(requests);
+    listSlot.textContent = "";
 
-      const allOpenFlat = [
-        ...allOpen.overdue,
-        ...allOpen.today,
-        ...allOpen.this_week,
-        ...allOpen.later,
-      ];
-      if (cacheDeadlines) {
-        cacheDeadlines(allOpenFlat);
-        if (groupedDone && groupedDone.done) {
-          cacheDeadlines(groupedDone.done);
-        }
-      }
-
-      const counts = {
-        all: allOpenFlat.length,
-        student: allOpenFlat.filter((d) => d.category === "student").length,
-        work: allOpenFlat.filter((d) => d.category === "work").length,
-        subscription: allOpenFlat.filter((d) => d.category === "subscription").length,
-        other: allOpenFlat.filter((d) => d.category === "other").length,
-      };
-
-      if (updateSidebarBadges) {
-        updateSidebarBadges({
-          today: allOpen.today.length,
-          overdue: allOpen.overdue.length,
-        });
-      }
-      renderFilters(counts);
-      renderRail(allOpenFlat, allOpen);
-
-      listSlot.textContent = "";
-      const sections = [
-        { key: "overdue", label: "Overdue", items: groupedOpen.overdue },
-        { key: "today", label: "Today", items: groupedOpen.today },
-        { key: "this_week", label: "This week", items: groupedOpen.this_week },
-        { key: "later", label: "Later", items: groupedOpen.later },
-      ].filter((s) => s.items.length > 0);
-
-      if (sections.length === 0 && !showCompleted) {
-        listSlot.appendChild(
+    if (sections.length === 0 && !showCompleted) {
+      listSlot.appendChild(
+        el(
+          "div",
+          { className: "empty-teal-card" },
+          el("h2", { className: "empty-teal-title" }, "No deadlines yet"),
           el(
-            "div",
-            { className: "empty-teal-card" },
-            el("h2", { className: "empty-teal-title" }, "No deadlines yet"),
-            el(
-              "a",
-              { href: "#/add", className: "btn-pill btn-amber" },
-              createPlusCircle("teal"),
-              "Add from text"
-            )
+            "a",
+            { href: "#/add", className: "btn-pill btn-amber" },
+            createPlusCircle("teal"),
+            "Add from text"
           )
-        );
-        return;
-      }
+        )
+      );
+      requestAnimationFrame(() => {
+        listSlot.style.minHeight = "";
+      });
+      return;
+    }
 
-      for (const sec of sections) {
-        const secEl = el("div", { id: `group-${sec.key}`, className: "group-section" });
-        const badgeClass =
-          sec.key === "overdue" ? "badge-red" : sec.key === "today" ? "badge-amber" : "badge-teal";
-        secEl.appendChild(
-          el(
-            "div",
-            { className: "group-heading-row" },
-            el("span", { className: `group-heading-label ${sec.key === "overdue" ? "overdue" : ""}` }, sec.label),
-            el("span", { className: `badge-circle tabular ${badgeClass}` }, String(sec.items.length)),
-            el("div", { className: "group-rule" })
-          )
-        );
-        for (const item of sec.items) {
-          secEl.appendChild(buildDeadlineCard(item, sec.key));
-        }
-        listSlot.appendChild(secEl);
+    for (const sec of sections) {
+      const secEl = el("div", { id: `group-${sec.key}`, className: "group-section" });
+      const badgeClass =
+        sec.key === "overdue" ? "badge-red" : sec.key === "today" ? "badge-amber" : "badge-teal";
+      secEl.appendChild(
+        el(
+          "div",
+          { className: "group-heading-row" },
+          el("span", { className: `group-heading-label ${sec.key === "overdue" ? "overdue" : ""}` }, sec.label),
+          el("span", { className: `badge-circle tabular ${badgeClass}` }, String(sec.items.length)),
+          el("div", { className: "group-rule" })
+        )
+      );
+      for (const item of sec.items) {
+        secEl.appendChild(buildDeadlineCard(item, sec.key));
       }
+      listSlot.appendChild(secEl);
+    }
 
-      if (showCompleted) {
-        const doneItems = groupedDone ? groupedDone.done : [];
-        const compSec = el("div", { className: "group-section" });
+    if (showCompleted) {
+      const doneItems = filterByCat(cachedDoneItems || []);
+      const compSec = el("div", { className: "group-section" });
+      compSec.appendChild(
+        el(
+          "div",
+          { className: "group-heading-row" },
+          el("span", { className: "group-heading-label" }, "Completed"),
+          el("span", { className: "badge-circle badge-teal tabular" }, String(doneItems.length)),
+          el("div", { className: "group-rule" })
+        )
+      );
+      if (doneItems.length === 0) {
         compSec.appendChild(
           el(
             "div",
-            { className: "group-heading-row" },
-            el("span", { className: "group-heading-label" }, "Completed"),
-            el("span", { className: "badge-circle badge-teal tabular" }, String(doneItems.length)),
-            el("div", { className: "group-rule" })
+            { className: "surface-card" },
+            el("div", { className: "card-title-16" }, "Nothing completed yet")
           )
         );
-        if (doneItems.length === 0) {
-          compSec.appendChild(
-            el(
-              "div",
-              { className: "surface-card" },
-              el("div", { className: "card-title-16" }, "Nothing completed yet")
-            )
-          );
-        } else {
-          for (const item of doneItems) {
-            compSec.appendChild(buildDeadlineCard(item, "done"));
-          }
+      } else {
+        for (const item of doneItems) {
+          compSec.appendChild(buildDeadlineCard(item, "done"));
         }
-        listSlot.appendChild(compSec);
+      }
+      listSlot.appendChild(compSec);
+    }
+
+    requestAnimationFrame(() => {
+      listSlot.style.minHeight = "";
+    });
+  }
+
+  function buildRailSkeleton() {
+    return [
+      el("div", { className: "rail-skel-card", "aria-hidden": "true" }),
+      el("div", { className: "rail-skel-do-first", "aria-hidden": "true" }),
+      el("div", { className: "rail-skel-btn", "aria-hidden": "true" }),
+    ];
+  }
+
+  function paintFromCache() {
+    if (!cachedGroupedOpen) return;
+    const allOpen = cachedGroupedOpen;
+    const allOpenFlat = [
+      ...allOpen.overdue,
+      ...allOpen.today,
+      ...allOpen.this_week,
+      ...allOpen.later,
+    ];
+    if (cacheDeadlines) {
+      cacheDeadlines(allOpenFlat);
+      if (cachedDoneItems && cachedDoneItems.length > 0) {
+        cacheDeadlines(cachedDoneItems);
+      }
+    }
+
+    const counts = {
+      all: allOpenFlat.length,
+      student: allOpenFlat.filter((d) => d.category === "student").length,
+      work: allOpenFlat.filter((d) => d.category === "work").length,
+      subscription: allOpenFlat.filter((d) => d.category === "subscription").length,
+      other: allOpenFlat.filter((d) => d.category === "other").length,
+    };
+
+    if (updateSidebarBadges) {
+      updateSidebarBadges({
+        today: allOpen.today.length,
+        overdue: allOpen.overdue.length,
+      });
+    }
+    renderFilters(counts);
+    renderRail(allOpenFlat, allOpen);
+    renderListFromCache();
+  }
+
+  async function fetchDoneItems() {
+    listSlot.classList.add("is-updating");
+    try {
+      const groupedDone = await listDeadlines({ status: "done" });
+      cachedDoneItems = groupedDone.done || [];
+      deadlinesCache.doneItems = cachedDoneItems;
+      if (cacheDeadlines && cachedDoneItems.length > 0) {
+        cacheDeadlines(cachedDoneItems);
+      }
+      renderListFromCache();
+    } catch (err) {
+      if (err.status === 401) return;
+      showBanner(err.detail || "Could not load completed deadlines.", true);
+    } finally {
+      listSlot.classList.remove("is-updating");
+    }
+  }
+
+  async function loadData({ background = false } = {}) {
+    if (!background) {
+      if (!hasLoadedOnce) {
+        listSlot.textContent = "";
+        listSlot.appendChild(buildListSkeleton());
+      } else {
+        listSlot.classList.add("is-updating");
+      }
+    }
+
+    const prevOpenJson = cachedGroupedOpen ? JSON.stringify(cachedGroupedOpen) : null;
+    const prevDoneJson = cachedDoneItems ? JSON.stringify(cachedDoneItems) : null;
+
+    try {
+      const requests = [listDeadlines({ status: "open" })];
+      if (showCompleted) {
+        requests.push(listDeadlines({ status: "done" }));
+      }
+      const [allOpen, groupedDone] = await Promise.all(requests);
+
+      cachedGroupedOpen = allOpen;
+      deadlinesCache.groupedOpen = allOpen;
+      if (showCompleted) {
+        cachedDoneItems = (groupedDone && groupedDone.done) || [];
+        deadlinesCache.doneItems = cachedDoneItems;
+      }
+
+      const nextOpenJson = JSON.stringify(allOpen);
+      const nextDoneJson = cachedDoneItems ? JSON.stringify(cachedDoneItems) : null;
+      const changed =
+        nextOpenJson !== prevOpenJson || (showCompleted && nextDoneJson !== prevDoneJson);
+
+      if (!background || changed) {
+        paintFromCache();
       }
       hasLoadedOnce = true;
     } catch (err) {
+      if (background && hasLoadedOnce) {
+        return;
+      }
       hasLoadedOnce = false;
       if (err.status === 401) return;
       listSlot.textContent = "";
@@ -764,7 +861,9 @@ export function renderDeadlinesScreen({
         )
       );
     } finally {
-      listSlot.classList.remove("is-updating");
+      if (!background) {
+        listSlot.classList.remove("is-updating");
+      }
     }
   }
 
@@ -774,7 +873,16 @@ export function renderDeadlinesScreen({
   container.appendChild(mobileControlsRow);
   container.appendChild(el("div", { className: "content-grid" }, listSlot, railSlot));
 
-  loadData();
+  if (cachedGroupedOpen) {
+    paintFromCache();
+    loadData({ background: true });
+  } else {
+    renderFilters({ all: 0, student: 0, work: 0, subscription: 0, other: 0 });
+    for (const skel of buildRailSkeleton()) {
+      railSlot.appendChild(skel);
+    }
+    loadData({ background: false });
+  }
   return { node: container, cleanup: clearCountdown };
 }
 
