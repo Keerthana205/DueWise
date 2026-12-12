@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DueWise mobile add from text</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #E8ECE9; font-family: 'Hanken Grotesk', sans-serif; color: #14262B; font-size: 15px; line-height: 1.45; overflow: hidden">
+
+<header style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid #C5CEC9">
+<a href="MobileDashboard.dc.html" style="font-size: 14px; font-weight: 600; color: #0F4C4F">Deadlines</a>
+<div style="display: flex; align-items: center; gap: 8px">
+<svg width="20" height="20" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.5" fill="none" stroke="#0F4C4F" stroke-width="2"/><path d="M11 11 V1.5 A9.5 9.5 0 0 1 20.5 11 Z" fill="#0F4C4F"/></svg>
+<span style="font-size: 18px; font-weight: 700; letter-spacing: -0.01em">DueWise</span>
+</div>
+</header>
+
+<div style="flex: 1; min-height: 0; padding: 20px 16px 0; display: flex; flex-direction: column; gap: 16px">
+
+<div>
+<h1 style="margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.015em; line-height: 32px">Add from text</h1>
+<div style="margin-top: 2px; font-size: 14px; color: #3F5156">Paste a message, email or receipt. You review everything before it is saved.</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="paste" style="font-size: 14px; font-weight: 600">Text to read</label>
+<textarea id="paste" rows="6" style="box-sizing: border-box; width: 100%; height: 180px; padding: 14px; border: 1px solid #8B9A95; border-radius: 8px; background: #F3F5F2; font: inherit; line-height: 1.55; color: #14262B; resize: none">Hi all, DBMS assignment 3 is due tomorrow 5 PM on the portal. The CN internal exam will be on 12th Dec, 9:30 AM, Hall B. Please carry your ID cards.</textarea>
+<div style="display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: #3F5156"><span>Read from Thu 10 Dec 2026</span><span style="font-variant-numeric: tabular-nums">149 of 2,000</span></div>
+</div>
+
+<div style="border: 1px solid #8B9A95; border-radius: 8px; padding: 14px 16px; background: #E6EBE7">
+<div style="font-size: 14px; font-weight: 600">Your text leaves this device</div>
+<p style="margin: 4px 0 0; font-size: 13px; color: #2F4247">It is sent to a third-party AI provider to find deadlines, and DueWise does not store it afterwards. Remove names and phone numbers first. <a href="Legal.dc.html" style="color: #0F4C4F; font-weight: 600">Privacy Policy</a></p>
+</div>
+
+</div>
+
+<div style="padding: 14px 16px; background: #DEE4E0; border-top: 1px solid #C5CEC9; display: flex; flex-direction: column; gap: 10px">
+<a href="MobileReview.dc.html" style="display: block; text-align: center; height: 48px; line-height: 48px; border-radius: 6px; background: #0F4C4F; color: #F3F5F2; font-weight: 600; font-size: 15px">Find deadlines</a>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

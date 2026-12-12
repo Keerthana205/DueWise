@@ -1,23 +1,29 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  formatCountdown,
+  formatDateChip,
   formatDisplayDateTime,
+  formatMobileRelativeLabel,
+  formatNextDueStatus,
   formatRelativeLabel,
+  formatRowDueTime,
+  formatSaveBannerText,
+  formatShortDateOnly,
   formatLongTodayKolkata,
   toKolkataDateInput,
   toKolkataTimeInput,
 } from "../js/format.js";
 
 test("formats timed deadline in Asia/Kolkata", () => {
-  // 2026-12-11 05:30 UTC == 2026-12-11 11:00 IST
   const now = new Date("2026-12-10T04:30:00Z"); // Thu 10 Dec 10:00 IST
-  const due = "2026-12-11T05:30:00Z";
+  const due = "2026-12-11T05:30:00Z"; // Fri 11 Dec 11:00 IST
   assert.equal(formatDisplayDateTime(due, false, now), "Fri 11 Dec, 11:00 am");
   assert.equal(formatRelativeLabel(due, false, now), "in 1 day");
 });
 
 test("formats all-day deadline as date only", () => {
-  const now = new Date("2026-12-10T04:30:00Z"); // Thu 10 Dec 10:00 IST
+  const now = new Date("2026-12-10T04:30:00Z");
   const due = "2026-12-11T18:29:00Z"; // Fri 11 Dec 23:59 IST
   assert.equal(formatDisplayDateTime(due, true, now), "Fri 11 Dec");
   assert.equal(formatRelativeLabel(due, true, now), "in 1 day");
@@ -25,32 +31,103 @@ test("formats all-day deadline as date only", () => {
   assert.equal(toKolkataTimeInput(due, true), "");
 });
 
-test("formats same-day 'in 7 hours' and 'Today, 5:00 pm'", () => {
-  const now = new Date("2026-12-10T04:30:00Z"); // Thu 10 Dec 10:00 IST
-  const due = "2026-12-10T11:30:00Z"; // Thu 10 Dec 17:00 IST
-  assert.equal(formatDisplayDateTime(due, false, now), "Today, 5:00 pm");
-  assert.equal(formatRelativeLabel(due, false, now), "in 7 hours");
-});
-
-test("formats '2 days overdue'", () => {
-  const now = new Date("2026-12-10T04:30:00Z"); // Thu 10 Dec 10:00 IST
-  const due = "2026-12-08T10:30:00Z"; // Tue 8 Dec 16:00 IST
-  assert.equal(formatDisplayDateTime(due, false, now), "Tue 8 Dec, 4:00 pm");
-  assert.equal(formatRelativeLabel(due, false, now), "2 days overdue");
-});
-
 test("handles Asia/Kolkata midnight boundary correctly", () => {
-  // 2026-12-10 18:20 UTC == 2026-12-10 23:50 IST (still Thu 10 Dec in IST)
-  const beforeMidnightIst = new Date("2026-12-10T18:20:00Z");
-  // 2026-12-10 18:35 UTC == 2026-12-11 00:05 IST (now Fri 11 Dec in IST)
-  const afterMidnightIst = new Date("2026-12-10T18:35:00Z");
+  const beforeMidnightIst = new Date("2026-12-10T18:20:00Z"); // 23:50 IST Thu 10 Dec
+  const afterMidnightIst = new Date("2026-12-10T18:35:00Z"); // 00:05 IST Fri 11 Dec
 
   assert.equal(formatLongTodayKolkata(beforeMidnightIst), "Thursday 10 December 2026");
   assert.equal(formatLongTodayKolkata(afterMidnightIst), "Friday 11 December 2026");
 
-  // Due 2026-12-11 18:29 UTC (Fri 11 Dec 23:59 IST)
   const dueFri = "2026-12-11T18:29:00Z";
   assert.equal(formatRelativeLabel(dueFri, true, beforeMidnightIst), "in 1 day");
-  assert.equal(formatRelativeLabel(dueFri, true, afterMidnightIst), "due today");
+  assert.equal(formatRelativeLabel(dueFri, true, afterMidnightIst), "today");
   assert.equal(formatDisplayDateTime(dueFri, true, afterMidnightIst), "Today");
+});
+
+test("formats countdown for HH:MM:SS, days+hours, and all-day items", () => {
+  const now = new Date("2026-12-10T09:49:48Z"); // 15:19:48 IST
+  const dueTimed = "2026-12-10T11:30:00Z"; // 17:00:00 IST (1h 40m 12s away)
+  assert.equal(formatCountdown(dueTimed, now), "01:40:12");
+  assert.deepEqual(formatDateChip(dueTimed), { day: "10", month: "DEC" });
+
+  const far = "2026-12-20T11:30:00Z"; // > 99h away
+  assert.equal(formatCountdown(far, now), "10d 1h");
+
+  assert.equal(
+    formatNextDueStatus({ due_at: "2026-12-10T18:29:00Z", all_day: true }, now),
+    "Due today"
+  );
+  assert.equal(
+    formatNextDueStatus({ due_at: "2026-12-11T18:29:00Z", all_day: true }, now),
+    "Tomorrow"
+  );
+  assert.equal(
+    formatNextDueStatus({ due_at: "2026-12-13T18:29:00Z", all_day: true }, now),
+    "in 3 days"
+  );
+});
+
+test("implements every D3 relative-time rule for desktop and mobile", () => {
+  const now = new Date("2026-12-10T04:30:00Z"); // Thu 10 Dec 10:00 IST
+
+  // Passed today < 60 min
+  assert.equal(formatRelativeLabel("2026-12-10T04:05:00Z", false, now), "25 min overdue");
+  assert.equal(formatMobileRelativeLabel("2026-12-10T04:05:00Z", false, now), "25 min late");
+
+  // Passed today >= 60 min
+  assert.equal(formatRelativeLabel("2026-12-10T02:30:00Z", false, now), "2 h overdue");
+  assert.equal(formatMobileRelativeLabel("2026-12-10T02:30:00Z", false, now), "2 h late");
+
+  // Earlier calendar date (47 hours after 4pm Tue 8 Dec is 3pm Thu 10 Dec -> 2 calendar days)
+  const now47h = new Date("2026-12-10T09:30:00Z"); // Thu 10 Dec 15:00 IST
+  const tue4pm = "2026-12-08T10:30:00Z"; // Tue 8 Dec 16:00 IST
+  assert.equal(formatRelativeLabel(tue4pm, false, now47h), "2 days overdue");
+  assert.equal(formatMobileRelativeLabel(tue4pm, false, now47h), "2 days late");
+  assert.equal(formatRelativeLabel("2026-12-09T10:30:00Z", false, now), "1 day overdue");
+  assert.equal(formatMobileRelativeLabel("2026-12-09T10:30:00Z", false, now), "1 day late");
+
+  // Later today < 60 min
+  assert.equal(formatRelativeLabel("2026-12-10T05:00:00Z", false, now), "in 30 min");
+  assert.equal(formatMobileRelativeLabel("2026-12-10T05:00:00Z", false, now), "in 30 m");
+
+  // Later today >= 60 min
+  assert.equal(formatRelativeLabel("2026-12-10T06:10:00Z", false, now), "in 1 h 40 min");
+  assert.equal(formatMobileRelativeLabel("2026-12-10T06:10:00Z", false, now), "in 1 h 40 m");
+
+  // Today all-day
+  assert.equal(formatRelativeLabel("2026-12-10T18:29:00Z", true, now), "today");
+  assert.equal(formatMobileRelativeLabel("2026-12-10T18:29:00Z", true, now), "today");
+
+  // Tomorrow & Later
+  assert.equal(formatRelativeLabel("2026-12-11T05:30:00Z", false, now), "in 1 day");
+  assert.equal(formatMobileRelativeLabel("2026-12-11T05:30:00Z", false, now), "tomorrow");
+  assert.equal(formatRelativeLabel("2026-12-13T05:30:00Z", false, now), "in 3 days");
+  assert.equal(formatMobileRelativeLabel("2026-12-13T05:30:00Z", false, now), "in 3 days");
+});
+
+test("includes year on dates when year differs from current year", () => {
+  const now = new Date("2026-12-10T04:30:00Z"); // 2026 IST
+  assert.equal(formatRowDueTime("2026-12-10T18:29:00Z", true, now), "Thu");
+  assert.equal(formatRowDueTime("2026-12-28T18:29:00Z", true, now), "Mon");
+  assert.equal(formatRowDueTime("2027-01-03T18:29:00Z", true, now), "Sun 3 Jan 2027");
+  assert.equal(formatRowDueTime("2027-01-03T10:30:00Z", false, now), "Sun 3 Jan 2027, 4:00 pm");
+  assert.equal(formatShortDateOnly("2026-12-16", now), "Wed 16 Dec");
+  assert.equal(formatShortDateOnly("2027-01-03", now), "Sun 3 Jan 2027");
+});
+
+test("formats saved vs skipped banner text", () => {
+  assert.equal(formatSaveBannerText(3, 3), "Saved 3 deadlines.");
+  assert.equal(formatSaveBannerText(1, 1), "Saved 1 deadline.");
+  assert.equal(
+    formatSaveBannerText(3, 2),
+    "Saved 2 deadlines. 1 already existed and was skipped."
+  );
+  assert.equal(
+    formatSaveBannerText(4, 2),
+    "Saved 2 deadlines. 2 already existed and were skipped."
+  );
+  assert.equal(
+    formatSaveBannerText(3, 0),
+    "Nothing new to save. All 3 already existed."
+  );
 });

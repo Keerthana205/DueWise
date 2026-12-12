@@ -1,105 +1,83 @@
 import { checkHealth, loginUser, registerUser, setToken } from "../api.js";
-import { el } from "../format.js";
+import { createConcentricCircles, createLogo, el } from "../format.js";
 
-export function createWordmark(size = 22) {
-  const ns = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(ns, "svg");
-  svg.setAttribute("width", String(size));
-  svg.setAttribute("height", String(size));
-  svg.setAttribute("viewBox", "0 0 22 22");
-  svg.setAttribute("aria-hidden", "true");
-
-  const circle = document.createElementNS(ns, "circle");
-  circle.setAttribute("cx", "11");
-  circle.setAttribute("cy", "11");
-  circle.setAttribute("r", "9.5");
-  circle.setAttribute("fill", "none");
-  circle.setAttribute("stroke", "#0F4C4F");
-  circle.setAttribute("stroke-width", "2");
-
-  const path = document.createElementNS(ns, "path");
-  path.setAttribute("d", "M11 11 V1.5 A9.5 9.5 0 0 1 20.5 11 Z");
-  path.setAttribute("fill", "#0F4C4F");
-
-  svg.appendChild(circle);
-  svg.appendChild(path);
-
-  return el("div", { className: "wordmark" }, svg, el("span", { className: "wordmark-text" }, "DueWise"));
-}
-
-function buildPreviewPanel() {
-  return el(
-    "section",
-    { className: "auth-right", "aria-label": "Product preview" },
+function buildHeroIllustration() {
+  const stack = el(
+    "div",
+    { className: "illus-cards-stack" },
     el(
       "div",
-      { className: "preview-wrap" },
-      el("div", { className: "preview-heading" }, "Paste a message. DueWise finds the dates."),
+      { className: "illus-card" },
+      el("span", { className: "illus-card-circle" }),
       el(
         "div",
-        { className: "preview-card" },
-        el(
-          "div",
-          {
-            className: "row-meta",
-            style: "font-size:12px;letter-spacing:0.06em;text-transform:uppercase;font-weight:700;",
-          },
-          "Pasted on Wed 9 Dec"
-        ),
-        el(
-          "p",
-          { style: "margin:10px 0 0;font-size:15px;" },
-          "Hi all, DBMS assignment 3 is due tomorrow 5 PM on the portal. The CN internal exam will be on 12th Dec, 9:30 AM, Hall B. Please carry your ID cards."
-        )
+        { className: "min-w-0" },
+        el("div", { className: "illus-card-title" }, "DBMS assignment 3"),
+        el("div", { className: "illus-card-sub illus-card-sub-red" }, "Today, 5:00 pm")
       ),
+      el("span", { className: "illus-pill-amber tabular" }, "1:40 left")
+    ),
+    el(
+      "div",
+      { className: "illus-card" },
+      el("span", { className: "illus-card-circle" }),
       el(
         "div",
-        { className: "preview-list-card" },
-        el(
-          "div",
-          { className: "preview-list-head" },
-          el("span", {}, "Found 2 deadlines"),
-          el("span", {}, "Review before saving")
-        ),
-        el(
-          "div",
-          { className: "preview-row" },
-          el(
-            "div",
-            { className: "row-main" },
-            el("div", { className: "row-title" }, "DBMS assignment 3"),
-            el("div", { className: "row-meta" }, "Student")
-          ),
-          el("div", { className: "row-due-date tabular" }, "Thu 10 Dec, 5:00 pm")
-        ),
-        el(
-          "div",
-          { className: "preview-row" },
-          el(
-            "div",
-            { className: "row-main" },
-            el("div", { className: "row-title" }, "Computer Networks internal exam"),
-            el("div", { className: "row-meta" }, "Student, Hall B")
-          ),
-          el("div", { className: "row-due-date tabular" }, "Sat 12 Dec, 9:30 am")
-        )
+        { className: "min-w-0" },
+        el("div", { className: "illus-card-title" }, "CN internal exam"),
+        el("div", { className: "illus-card-sub" }, "Sat 12 Dec, 9:30 am")
       )
+    ),
+    el(
+      "div",
+      { className: "illus-card" },
+      el("span", { className: "illus-card-circle" }),
+      el(
+        "div",
+        { className: "min-w-0" },
+        el("div", { className: "illus-card-title" }, "Mini project review"),
+        el("div", { className: "illus-card-sub" }, "Wed 16 Dec, 2:00 pm")
+      )
+    )
+  );
+
+  const countdownBox = el(
+    "div",
+    { className: "illus-countdown-box" },
+    el("div", { className: "illus-countdown-num tabular" }, "1:40"),
+    el("div", { className: "illus-countdown-sub" }, "hours left for DBMS assignment 3")
+  );
+
+  return el(
+    "section",
+    { className: "auth-right", "aria-hidden": "true" },
+    createConcentricCircles("br", 320),
+    el(
+      "div",
+      { className: "auth-hero-inner" },
+      el(
+        "div",
+        { className: "hero-headline" },
+        el("div", {}, "Paste."),
+        el("div", {}, "Find."),
+        el("div", { className: "hero-headline-amber" }, "Track.")
+      ),
+      el("div", { className: "auth-illus-compact" }, stack, countdownBox)
     )
   );
 }
 
 export function renderAuthScreen(mode, { onSignedIn, navigate }) {
   const isRegister = mode === "register";
-  const errorBox = el("div", { className: "panel-error", role: "alert", "aria-live": "assertive", hidden: true });
+  const errorBox = el("div", { className: "error-card", role: "alert", "aria-live": "assertive", hidden: true });
   const warmupBox = el(
     "div",
     {
-      className: "notice-tint",
-      style: "margin-bottom:18px;display:flex;flex-direction:column;gap:8px;",
+      className: "surface-card warmup-card",
       "aria-live": "polite",
     },
-    el("div", { style: "font-size:13px;font-weight:600;color:var(--ink-2);" }, "Connecting to the server, this can take a few seconds"),
-    el("div", { className: "skel-bar", style: "width:68%;" })
+    el("div", { className: "warmup-title" }, "Connecting to the server, this can take a few seconds"),
+    el("div", { className: "skel-bar w-68" })
   );
 
   checkHealth(30000)
@@ -111,7 +89,7 @@ export function renderAuthScreen(mode, { onSignedIn, navigate }) {
       warmupBox.appendChild(
         el(
           "div",
-          { style: "font-size:13px;color:var(--muted);" },
+          { className: "warmup-sub" },
           "Server is taking a moment to respond. You can still try signing in."
         )
       );
@@ -146,14 +124,16 @@ export function renderAuthScreen(mode, { onSignedIn, navigate }) {
 
   const submitBtn = el(
     "button",
-    { className: "btn-primary btn-block", type: "submit" },
+    { className: "btn-pill btn-teal btn-block btn-h-48", type: "submit" },
     isRegister ? "Create account" : "Sign in"
   );
 
   function showError(msg) {
     errorBox.textContent = "";
-    errorBox.appendChild(el("div", { className: "panel-title" }, isRegister ? "Could not create account" : "Could not sign in"));
-    errorBox.appendChild(el("p", { className: "panel-body" }, msg));
+    errorBox.appendChild(
+      el("div", { className: "auth-err-title" }, isRegister ? "Could not create account" : "Could not sign in")
+    );
+    errorBox.appendChild(el("p", { className: "auth-err-body" }, msg));
     errorBox.hidden = false;
   }
 
@@ -227,18 +207,11 @@ export function renderAuthScreen(mode, { onSignedIn, navigate }) {
   const leftCol = el(
     "section",
     { className: "auth-left" },
-    createWordmark(22),
+    createLogo("light", 22),
     el(
       "div",
       { className: "auth-card" },
       el("h1", {}, isRegister ? "Create account" : "Sign in"),
-      el(
-        "p",
-        { className: "auth-sub" },
-        isRegister
-          ? "Track deadlines from messages, emails and receipts."
-          : "Welcome back. Your deadlines are where you left them."
-      ),
       warmupBox,
       form,
       switchLine
@@ -246,13 +219,11 @@ export function renderAuthScreen(mode, { onSignedIn, navigate }) {
     el(
       "p",
       { className: "auth-legal" },
-      "By continuing you agree to the ",
-      el("a", { href: "#/legal" }, "Terms"),
-      " and the ",
-      el("a", { href: "#/legal" }, "Privacy Policy"),
-      "."
+      el("a", { href: "#/legal#terms" }, "Terms"),
+      " · ",
+      el("a", { href: "#/legal#privacy" }, "Privacy Policy")
     )
   );
 
-  return el("div", { className: "auth-shell" }, leftCol, buildPreviewPanel());
+  return el("div", { className: "auth-shell" }, leftCol, buildHeroIllustration());
 }

@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DueWise deadlines</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-wrap: wrap; align-items: stretch; background: #E8ECE9; font-family: 'Hanken Grotesk', sans-serif; color: #14262B; font-size: 15px; line-height: 1.45">
+
+<aside style="flex: 1 1 248px; max-width: 248px; box-sizing: border-box; padding: 28px 20px; background: #DEE4E0; border-right: 1px solid #C5CEC9; display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px">
+<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.5" fill="none" stroke="#0F4C4F" stroke-width="2"/><path d="M11 11 V1.5 A9.5 9.5 0 0 1 20.5 11 Z" fill="#0F4C4F"/></svg>
+<span style="font-size: 20px; font-weight: 700; letter-spacing: -0.01em">DueWise</span>
+</div>
+<nav aria-label="Main" style="display: flex; flex-direction: column; gap: 4px">
+<a href="Main.dc.html" style="display: block; padding: 10px 12px; border-radius: 6px; background: #F3F5F2; border: 1px solid #C5CEC9; font-weight: 600">Deadlines</a>
+<a href="Add.dc.html" style="display: block; padding: 10px 12px; border: 1px solid transparent; color: #2F4247; font-weight: 500">Add from text</a>
+<a href="Main.dc.html" style="display: block; padding: 10px 12px; border: 1px solid transparent; color: #2F4247; font-weight: 500">Calendar export</a>
+<a href="Legal.dc.html" style="display: block; padding: 10px 12px; border: 1px solid transparent; color: #2F4247; font-weight: 500">Privacy and terms</a>
+</nav>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 16px">
+<div style="padding: 14px; border: 1px solid #C5CEC9; border-radius: 6px; background: #E8ECE9">
+<div style="font-size: 13px; font-weight: 600">AI extractions today</div>
+<div style="font-size: 13px; color: #3F5156; margin-top: 2px; font-variant-numeric: tabular-nums">14 of 30 used</div>
+<div style="height: 6px; border-radius: 3px; background: #C5CEC9; margin-top: 10px; overflow: hidden"><div style="width: 47%; height: 6px; background: #0F4C4F"></div></div>
+<div style="font-size: 12px; color: #3F5156; margin-top: 8px">Resets at midnight. Manual entry always works.</div>
+</div>
+<div style="display: flex; flex-direction: column; padding: 0 8px">
+<span style="font-weight: 600; font-size: 14px">Asha Menon</span>
+<span style="font-size: 13px; color: #3F5156">asha.menon@example.com</span>
+</div>
+</div>
+</aside>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 32px 40px 48px; display: flex; flex-direction: column; gap: 24px">
+
+<header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div>
+<h1 style="margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -0.015em">Deadlines</h1>
+<div style="margin-top: 4px; color: #3F5156; font-size: 14px">Thursday 10 December 2026. 9 open, 2 overdue.</div>
+</div>
+<div style="display: flex; gap: 10px">
+<a href="Add.dc.html" style="display: inline-block; padding: 11px 18px; border-radius: 6px; background: #0F4C4F; color: #F3F5F2; font-weight: 600; font-size: 14px; border: 1px solid #0F4C4F">Add from text</a>
+<a href="Add.dc.html" style="display: inline-block; padding: 11px 18px; border-radius: 6px; background: transparent; color: #14262B; font-weight: 600; font-size: 14px; border: 1px solid #8B9A95">Add manually</a>
+</div>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; border-bottom: 1px solid #C5CEC9; font-size: 14px">
+<span style="padding: 8px 0 11px; font-weight: 600; border-bottom: 2px solid #14262B; margin-bottom: -1px">All <span style="color: #3F5156; font-weight: 500">9</span></span>
+<span style="padding: 8px 0 11px; color: #3F5156; font-weight: 500">Student <span>4</span></span>
+<span style="padding: 8px 0 11px; color: #3F5156; font-weight: 500">Work <span>2</span></span>
+<span style="padding: 8px 0 11px; color: #3F5156; font-weight: 500">Subscriptions <span>3</span></span>
+<span style="padding: 8px 0 11px; color: #3F5156; font-weight: 500; margin-left: auto">Show completed</span>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+
+<section aria-label="Deadline list" style="flex: 999 1 520px; min-width: 0; background: #F3F5F2; border: 1px solid #C5CEC9; border-radius: 8px; overflow: hidden">
+
+<div style="display: flex; justify-content: space-between; padding: 10px 16px; background: #E6EBE7; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; color: #A63A2B"><span>Overdue</span><span>2</span></div>
+
+<div style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-top: 1px solid #C5CEC9">
+<span style="width: 18px; height: 18px; box-sizing: border-box; border: 1.5px solid #6E8085; border-radius: 50%; flex: none"></span>
+<div style="flex: 1; min-width: 0"><div style="font-weight: 600">Operating Systems lab record</div><div style="font-size: 13px; color: #3F5156">Submit to the lab in-charge</div></div>
+<span style="width: 104px; box-sizing: border-box; text-align: center; font-size: 12px; font-weight: 600; color: #2F4247; border: 1px solid #A9B5B0; border-radius: 4px; padding: 3px 8px; flex: none">Student</span>
+<div style="width: 140px; text-align: right; flex: none"><div style="font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums">Tue 8 Dec, 4:00 pm</div><div style="font-size: 13px; color: #A63A2B; font-weight: 500">2 days overdue</div></div>
+</div>
+
+<div style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-top: 1px solid #C5CEC9">
+<span style="width: 18px; height: 18px; box-sizing: border-box; border: 1.5px solid #6E8085; border-radius: 50%; flex: none"></span>
+<div style="flex: 1; min-width: 0"><div style="font-weight: 600">Quarterly status report to reviewer</div><div style="font-size: 13px; color: #3F5156">Added from an email</div></div>
+<span style="width: 104px; box-sizing: border-box; text-align: center; font-size: 12px; font-weight: 600; color: #2F4247; border: 1px solid #A9B5B0; border-radius: 4px; padding: 3px 8px; flex: none">Work</span>
+<div style="width: 140px; text-align: right; flex: none"><div style="font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums">Wed 9 Dec, 6:00 pm</div><div style="font-size: 13px; color: #A63A2B; font-weight: 500">1 day overdue</div></div>
+</div>
+
+<div style="display: flex; justify-content: space-between; padding: 10px 16px; background: #E6EBE7; border-top: 1px solid #C5CEC9; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; color: #7A4E08"><span>Today</span><span>1</span></div>
+
+<div style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-top: 1px solid #C5CEC9">
+<span style="width: 18px; height: 18px; box-sizing: border-box; border: 1.5px solid #6E8085; border-radius: 50%; flex: none"></span>
+<div style="flex: 1; min-width: 0"><div style="font-weight: 600">DBMS assignment 3</div><div style="font-size: 13px; color: #3F5156">Added from a WhatsApp message</div></div>
+<span style="width: 104px; box-sizing: border-box; text-align: center; font-size: 12px; font-weight: 600; color: #2F4247; border: 1px solid #A9B5B0; border-radius: 4px; padding: 3px 8px; flex: none">Student</span>
+<div style="width: 140px; text-align: right; flex: none"><div style="font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums">Today, 5:00 pm</div><div style="font-size: 13px; color: #7A4E08; font-weight: 500">in 7 hours</div></div>
+</div>
+
+<div style="display: flex; justify-content: space-between; padding: 10px 16px; background: #E6EBE7; border-top: 1px solid #C5CEC9; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; color: #3F5156"><span>This week</span><span>3</span></div>
+
+<div style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-top: 1px solid #C5CEC9">
+<span style="width: 18px; height: 18px; box-sizing: border-box; border: 1.5px solid #6E8085; border-radius: 50%; flex: none"></span>
+<div style="flex: 1; min-width: 0"><div style="font-weight: 600">Sprint demo with client</div><div style="font-size: 13px; color: #3F5156">Video call, link in the invite</div></div>
+<span style="width: 104px; box-sizing: border-box; text-align: center; font-size: 12px; font-weight: 600; color: #2F4247; border: 1px solid #A9B5B0; border-radius: 4px; padding: 3px 8px; flex: none">Work</span>
+<div style="width: 140px; text-align: right; flex: none"><div style="font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums">Fri 11 Dec, 11:00 am</div><div style="font-size: 13px; color: #3F5156">in 1 day</div></div>
+</div>
+
+<div style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-top: 1px solid #C5CEC9">
+<span style="width: 18px; height: 18px; box-sizing: border-box; border: 1.5px solid #6E8085; border-radius: 50%; flex: none"></span>
+<div style="flex: 1; min-width: 0"><div style="font-weight: 600">Spotify Premium renews</div><div style="font-size: 13px; color: #3F5156">Rs 119 will be charged</div></div>
+<span style="width: 104px; box-sizing: border-box; text-align: center; font-size: 12px; font-weight: 600; color: #2F4247; border: 1px solid #A9B5B0; border-radius: 4px; padding: 3px 8px; flex: none">Subscription</span>
+<div style="width: 140px; text-align: right; flex: none"><div style="font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums">Fri 11 Dec</div><div style="font-size: 13px; color: #3F5156">in 1 day</div></div>
+</div>
+
+<div style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-top: 1px solid #C5CEC9">
+<span style="width: 18px; height: 18px; box-sizing: border-box; border: 1.5px solid #6E8085; border-radius: 50%; flex: none"></span>
+<div style="flex: 1; min-width: 0"><div style="font-weight: 600">Computer Networks internal exam</div><div style="font-size: 13px; color: #3F5156">Units 3 to 5, Hall B</div></div>
+<span style="width: 104px; box-sizing: border-box; text-align: center; font-size: 12px; font-weight: 600; color: #2F4247; border: 1px solid #A9B5B0; border-radius: 4px; padding: 3px 8px; flex: none">Student</span>
+<div style="width: 140px; text-align: right; flex: none"><div style="font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums">Sat 12 Dec, 9:30 am</div><div style="font-size: 13px; color: #3F5156">in 2 days</div></div>
+</div>
+
+<div style="display: flex; justify-content: space-between; padding: 10px 16px; background: #E6EBE7; border-top: 1px solid #C5CEC9; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; color: #3F5156"><span>Later</span><span>3</span></div>
+
+<div style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-top: 1px solid #C5CEC9">
+<span style="width: 18px; height: 18px; box-sizing: border-box; border: 1.5px solid #6E8085; border-radius: 50%; flex: none"></span>
+<div style="flex: 1; min-width: 0"><div style="font-weight: 600">Mini project review</div><div style="font-size: 13px; color: #3F5156">Demo and viva with the guide</div></div>
+<span style="width: 104px; box-sizing: border-box; text-align: center; font-size: 12px; font-weight: 600; color: #2F4247; border: 1px solid #A9B5B0; border-radius: 4px; padding: 3px 8px; flex: none">Student</span>
+<div style="width: 140px; text-align: right; flex: none"><div style="font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums">Wed 16 Dec, 2:00 pm</div><div style="font-size: 13px; color: #3F5156">in 6 days</div></div>
+</div>
+
+<div style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-top: 1px solid #C5CEC9">
+<span style="width: 18px; height: 18px; box-sizing: border-box; border: 1.5px solid #6E8085; border-radius: 50%; flex: none"></span>
+<div style="flex: 1; min-width: 0"><div style="font-weight: 600">Domain name renewal</div><div style="font-size: 13px; color: #3F5156">Renews at Rs 899 for one year</div></div>
+<span style="width: 104px; box-sizing: border-box; text-align: center; font-size: 12px; font-weight: 600; color: #2F4247; border: 1px solid #A9B5B0; border-radius: 4px; padding: 3px 8px; flex: none">Subscription</span>
+<div style="width: 140px; text-align: right; flex: none"><div style="font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums">Mon 28 Dec</div><div style="font-size: 13px; color: #3F5156">in 18 days</div></div>
+</div>
+
+<div style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-top: 1px solid #C5CEC9">
+<span style="width: 18px; height: 18px; box-sizing: border-box; border: 1.5px solid #6E8085; border-radius: 50%; flex: none"></span>
+<div style="flex: 1; min-width: 0"><div style="font-weight: 600">Cloud storage plan renewal</div><div style="font-size: 13px; color: #3F5156">200 GB plan, Rs 130 a month</div></div>
+<span style="width: 104px; box-sizing: border-box; text-align: center; font-size: 12px; font-weight: 600; color: #2F4247; border: 1px solid #A9B5B0; border-radius: 4px; padding: 3px 8px; flex: none">Subscription</span>
+<div style="width: 140px; text-align: right; flex: none"><div style="font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums">Sun 3 Jan 2027</div><div style="font-size: 13px; color: #3F5156">in 24 days</div></div>
+</div>
+
+</section>
+
+<aside aria-label="Summary and export" style="flex: 1 1 300px; max-width: 360px; display: flex; flex-direction: column; gap: 16px">
+
+<div style="background: #F3F5F2; border: 1px solid #C5CEC9; border-radius: 8px; padding: 20px">
+<h2 style="margin: 0; font-size: 17px; font-weight: 600">What to do first</h2>
+<div style="font-size: 13px; color: #3F5156; margin-top: 2px">Summary of your 9 open deadlines</div>
+<ol style="margin: 16px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px">
+<li style="display: flex; gap: 12px"><span style="font-weight: 700; width: 16px; flex: none; font-variant-numeric: tabular-nums">1</span><span><b style="font-weight: 600">Submit the Operating Systems lab record.</b> It is 2 days overdue. Ask for an extension if it is not ready.</span></li>
+<li style="display: flex; gap: 12px"><span style="font-weight: 700; width: 16px; flex: none; font-variant-numeric: tabular-nums">2</span><span><b style="font-weight: 600">Send the quarterly status report.</b> Overdue since yesterday evening.</span></li>
+<li style="display: flex; gap: 12px"><span style="font-weight: 700; width: 16px; flex: none; font-variant-numeric: tabular-nums">3</span><span><b style="font-weight: 600">Finish DBMS assignment 3 before 5:00 pm.</b> Then use Friday to revise for the Computer Networks exam on Saturday.</span></li>
+</ol>
+<div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid #C5CEC9; font-size: 12.5px; color: #3F5156">Written by AI from titles, dates and categories only. Your pasted text is never part of it. Check it before relying on it.</div>
+</div>
+
+<div style="background: #F3F5F2; border: 1px solid #C5CEC9; border-radius: 8px; padding: 20px">
+<h2 style="margin: 0; font-size: 17px; font-weight: 600">Calendar export</h2>
+<p style="margin: 6px 0 14px; font-size: 14px; color: #3F5156">Download open deadlines as an .ics file and import it into Google Calendar, Outlook or Apple Calendar.</p>
+<a href="Main.dc.html" style="display: inline-block; padding: 10px 16px; border-radius: 6px; border: 1px solid #8B9A95; font-weight: 600; font-size: 14px">Download .ics</a>
+</div>
+
+</aside>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

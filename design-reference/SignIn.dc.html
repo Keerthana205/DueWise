@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DueWise sign in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-wrap: wrap; background: #E8ECE9; font-family: 'Hanken Grotesk', sans-serif; color: #14262B; font-size: 15px; line-height: 1.45">
+
+<section style="flex: 1 1 480px; min-width: 0; box-sizing: border-box; padding: 40px 64px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.5" fill="none" stroke="#0F4C4F" stroke-width="2"/><path d="M11 11 V1.5 A9.5 9.5 0 0 1 20.5 11 Z" fill="#0F4C4F"/></svg>
+<span style="font-size: 20px; font-weight: 700; letter-spacing: -0.01em">DueWise</span>
+</div>
+
+<div style="margin: auto 0; width: 100%; max-width: 400px; padding: 64px 0">
+<h1 style="margin: 0; font-size: 32px; font-weight: 600; letter-spacing: -0.02em">Sign in</h1>
+<p style="margin: 8px 0 28px; color: #3F5156">Welcome back. Your deadlines are where you left them.</p>
+
+<div style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="email" style="font-size: 14px; font-weight: 600">Email</label>
+<input id="email" type="email" value="asha.menon@example.com" style="height: 46px; box-sizing: border-box; padding: 0 14px; border: 1px solid #8B9A95; border-radius: 6px; background: #F3F5F2; font: inherit; color: #14262B">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="password" style="font-size: 14px; font-weight: 600">Password</label>
+<input id="password" type="password" value="password123" style="height: 46px; box-sizing: border-box; padding: 0 14px; border: 1px solid #8B9A95; border-radius: 6px; background: #F3F5F2; font: inherit; color: #14262B">
+</div>
+<a href="Main.dc.html" style="display: block; text-align: center; padding: 13px 18px; border-radius: 6px; background: #0F4C4F; color: #F3F5F2; font-weight: 600; border: 1px solid #0F4C4F; text-decoration: none">Sign in</a>
+</div>
+
+<p style="margin: 22px 0 0; font-size: 14px; color: #3F5156">New to DueWise? <a href="SignIn.dc.html" style="color: #0F4C4F; font-weight: 600">Create an account</a></p>
+</div>
+
+<p style="margin: 0; font-size: 13px; color: #3F5156; max-width: 400px">By signing in you agree to the <a href="Legal.dc.html" style="color: #14262B; font-weight: 600">Terms</a> and the <a href="Legal.dc.html" style="color: #14262B; font-weight: 600">Privacy Policy</a>.</p>
+</section>
+
+<section aria-label="Product preview" style="flex: 1 1 520px; min-width: 0; box-sizing: border-box; padding: 64px; background: #DEE4E0; border-left: 1px solid #C5CEC9; display: flex; flex-direction: column; justify-content: center; gap: 20px">
+
+<div style="max-width: 560px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 20px">
+<div style="font-size: 20px; font-weight: 600; letter-spacing: -0.01em; max-width: 440px">Paste a message. DueWise finds the dates.</div>
+
+<div style="background: #F3F5F2; border: 1px solid #C5CEC9; border-radius: 8px; padding: 18px">
+<div style="font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; color: #3F5156">Pasted on Wed 9 Dec</div>
+<p style="margin: 10px 0 0; font-size: 15px">Hi all, DBMS assignment 3 is due tomorrow 5 PM on the portal. The CN internal exam will be on 12th Dec, 9:30 AM, Hall B. Please carry your ID cards.</p>
+</div>
+
+<div style="background: #F3F5F2; border: 1px solid #C5CEC9; border-radius: 8px; overflow: hidden">
+<div style="display: flex; justify-content: space-between; padding: 10px 18px; background: #E6EBE7; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; color: #3F5156"><span>Found 2 deadlines</span><span>Review before saving</span></div>
+<div style="display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-top: 1px solid #C5CEC9">
+<div style="flex: 1; min-width: 0"><div style="font-weight: 600">DBMS assignment 3</div><div style="font-size: 13px; color: #3F5156">Student</div></div>
+<div style="text-align: right; font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums">Thu 10 Dec, 5:00 pm</div>
+</div>
+<div style="display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-top: 1px solid #C5CEC9">
+<div style="flex: 1; min-width: 0"><div style="font-weight: 600">Computer Networks internal exam</div><div style="font-size: 13px; color: #3F5156">Student, Hall B</div></div>
+<div style="text-align: right; font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums">Sat 12 Dec, 9:30 am</div>
+</div>
+</div>
+</div>
+
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

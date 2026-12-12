@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DueWise add from text</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-wrap: wrap; align-items: stretch; background: #E8ECE9; font-family: 'Hanken Grotesk', sans-serif; color: #14262B; font-size: 15px; line-height: 1.45">
+
+<aside style="flex: 1 1 248px; max-width: 248px; box-sizing: border-box; padding: 28px 20px; background: #DEE4E0; border-right: 1px solid #C5CEC9; display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px">
+<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.5" fill="none" stroke="#0F4C4F" stroke-width="2"/><path d="M11 11 V1.5 A9.5 9.5 0 0 1 20.5 11 Z" fill="#0F4C4F"/></svg>
+<span style="font-size: 20px; font-weight: 700; letter-spacing: -0.01em">DueWise</span>
+</div>
+<nav aria-label="Main" style="display: flex; flex-direction: column; gap: 4px">
+<a href="Main.dc.html" style="display: block; padding: 10px 12px; border: 1px solid transparent; color: #2F4247; font-weight: 500">Deadlines</a>
+<a href="Add.dc.html" style="display: block; padding: 10px 12px; border-radius: 6px; background: #F3F5F2; border: 1px solid #C5CEC9; font-weight: 600">Add from text</a>
+<a href="Main.dc.html" style="display: block; padding: 10px 12px; border: 1px solid transparent; color: #2F4247; font-weight: 500">Calendar export</a>
+<a href="Legal.dc.html" style="display: block; padding: 10px 12px; border: 1px solid transparent; color: #2F4247; font-weight: 500">Privacy and terms</a>
+</nav>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 16px">
+<div style="padding: 14px; border: 1px solid #C5CEC9; border-radius: 6px; background: #E8ECE9">
+<div style="font-size: 13px; font-weight: 600">AI extractions today</div>
+<div style="font-size: 13px; color: #3F5156; margin-top: 2px; font-variant-numeric: tabular-nums">14 of 30 used</div>
+<div style="height: 6px; border-radius: 3px; background: #C5CEC9; margin-top: 10px; overflow: hidden"><div style="width: 47%; height: 6px; background: #0F4C4F"></div></div>
+<div style="font-size: 12px; color: #3F5156; margin-top: 8px">Resets at midnight. Manual entry always works.</div>
+</div>
+<div style="display: flex; flex-direction: column; padding: 0 8px">
+<span style="font-weight: 600; font-size: 14px">Asha Menon</span>
+<span style="font-size: 13px; color: #3F5156">asha.menon@example.com</span>
+</div>
+</div>
+</aside>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 32px 40px 48px; display: flex; flex-direction: column; gap: 24px">
+
+<header>
+<h1 style="margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -0.015em">Add from text</h1>
+<div style="margin-top: 4px; color: #3F5156; font-size: 14px">Paste a message, email, syllabus line or receipt. You review everything before it is saved.</div>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+
+<section style="flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="paste" style="font-size: 14px; font-weight: 600">Text to read</label>
+<textarea id="paste" rows="9" style="box-sizing: border-box; width: 100%; padding: 16px; border: 1px solid #8B9A95; border-radius: 8px; background: #F3F5F2; font: inherit; line-height: 1.55; color: #14262B; resize: vertical; min-height: 220px">Hi all, DBMS assignment 3 is due tomorrow 5 PM on the portal. The CN internal exam will be on 12th Dec, 9:30 AM, Hall B. Please carry your ID cards. Mini project review is scheduled for next Wednesday at 2 PM, guides will attend.</textarea>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 13px; color: #3F5156"><span>Dates are read from today, Thu 10 Dec 2026, time zone Asia/Kolkata.</span><span style="font-variant-numeric: tabular-nums">236 of 2,000 characters</span></div>
+</div>
+
+<div style="border: 1px solid #8B9A95; border-radius: 8px; padding: 16px 18px; background: #E6EBE7">
+<div style="font-size: 14px; font-weight: 600">Your text leaves this device</div>
+<p style="margin: 4px 0 0; font-size: 14px; color: #2F4247">The text above is sent to a third-party AI provider so it can find deadlines. DueWise does not store it after extraction. Remove names, phone numbers and anything private before you paste. <a href="Legal.dc.html" style="color: #0F4C4F; font-weight: 600">Read the Privacy Policy</a></p>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<a href="Review.dc.html" style="display: inline-block; padding: 12px 20px; border-radius: 6px; background: #0F4C4F; color: #F3F5F2; font-weight: 600; font-size: 14px; border: 1px solid #0F4C4F">Find deadlines</a>
+<a href="Main.dc.html" style="display: inline-block; padding: 12px 20px; border-radius: 6px; color: #14262B; font-weight: 600; font-size: 14px; border: 1px solid #8B9A95">Cancel</a>
+</div>
+
+</section>
+
+<aside aria-label="Examples" style="flex: 1 1 280px; max-width: 360px; background: #F3F5F2; border: 1px solid #C5CEC9; border-radius: 8px; padding: 20px">
+<h2 style="margin: 0; font-size: 17px; font-weight: 600">What you can paste</h2>
+<div style="margin-top: 14px; display: flex; flex-direction: column">
+<div style="padding: 12px 0; border-top: 1px solid #C5CEC9">
+<div style="font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; color: #3F5156">Class group message</div>
+<div style="margin-top: 4px; font-size: 14px">"Record submission by Monday 4 PM, no extensions."</div>
+</div>
+<div style="padding: 12px 0; border-top: 1px solid #C5CEC9">
+<div style="font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; color: #3F5156">Work email</div>
+<div style="margin-top: 4px; font-size: 14px">"Please share the draft by EOD Tuesday and the final on the 18th."</div>
+</div>
+<div style="padding: 12px 0; border-top: 1px solid #C5CEC9">
+<div style="font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; color: #3F5156">Subscription receipt</div>
+<div style="margin-top: 4px; font-size: 14px">"Your plan renews on 14 Jan 2027 at Rs 649."</div>
+</div>
+</div>
+</aside>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

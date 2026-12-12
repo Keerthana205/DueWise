@@ -7,28 +7,6 @@ Architecture:
 
 ---
 
-## Step 0: Secret Scan & Push to GitHub
-
-Before pushing to a public repository, run these two secret checks from the project root:
-
-```bash
-git log --all --oneline -- .env
-git log --all --oneline -S"AIza"
-```
-
-Both commands must print **nothing**. If either prints a commit, stop and do not push.
-
-Once both checks pass:
-1. Create an empty public GitHub repository named `duewise` (do **not** add a `README` or `.gitignore`).
-2. Link and push your local `main` branch:
-   ```bash
-   git remote add origin https://github.com/<USERNAME>/duewise.git
-   git branch -M main
-   git push -u origin main
-   ```
-
----
-
 ## Step 1: Create the Neon PostgreSQL Database
 
 1. Sign in to [Neon](https://neon.tech) and create a new project (free tier).
@@ -68,7 +46,7 @@ DATABASE_URL="postgresql://YOUR-NEON-POOLED-URL" SECRET_KEY="temp-init-key" .ven
    - `SECRET_KEY` (generate a strong random string, e.g. `python -c "import secrets; print(secrets.token_urlsafe(32))"`)
    - `DATABASE_URL` (your Neon **pooled** `postgresql://...` connection string)
    - `GEMINI_API_KEY` (your Google Gemini API key)
-   - `GEMINI_MODEL` (use the same model ID as your local `.env`, currently `gemini-3.5-flash-lite`; do not use models with a 20 requests a day free limit)
+   - `GEMINI_MODEL` (e.g. `gemini-3.5-flash-lite` or `gemini-2.5-flash`)
    - `CORS_ORIGINS` (temporary `http://127.0.0.1:5500` until Step 5, then your GitHub Pages origin)
    - `EXTRACTION_DAILY_LIMIT` (`30`)
    - `GLOBAL_DAILY_AI_LIMIT` (`300`)
