@@ -3,6 +3,8 @@ from pathlib import Path
 import re
 import sys
 
+from app.config import get_settings
+import eval.run_eval as run_eval_mod
 from eval.run_eval import main as run_eval_main
 from eval.score import score_evaluation
 
@@ -121,9 +123,75 @@ def test_two_stage_scoring_title_match_and_field_accuracies() -> None:
     assert [f["id"] for f in result["failed_messages"]] == ["m1", "m3"]
 
 
-def test_run_eval_refuses_test_without_final_or_with_unlabeled_slots(monkeypatch) -> None:
+def test_run_eval_refuses_test_without_final_or_with_unlabeled_slots(monkeypatch, tmp_path: Path) -> None:
+    dataset_file = tmp_path / "messages.jsonl"
+    dataset_file.write_text(
+        json.dumps(
+            {
+                "id": "test-unlabeled",
+                "split": "test",
+                "source": "synthetic",
+                "today": "2026-12-12",
+                "text": "Submit report tomorrow",
+                "needs_label": True,
+                "expected": [],
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(run_eval_mod, "DATASET_PATH", dataset_file)
+    monkeypatch.setattr(run_eval_mod, "REAL_DATASET_PATH", tmp_path / "missing_real.jsonl")
+
+    def _fail_if_called(*_args, **_kwargs):
+        raise AssertionError("extract_deadlines should not be called")
+
+    monkeypatch.setattr(run_eval_mod, "extract_deadlines", _fail_if_called)
+
     monkeypatch.setattr(sys, "argv", ["run_eval.py", "--split", "test"])
     assert run_eval_main() == 1
 
     monkeypatch.setattr(sys, "argv", ["run_eval.py", "--split", "test", "--final"])
     assert run_eval_main() == 1
+
+
+def test_run_eval_final_fails_and_skips_writing_on_provider_errors(monkeypatch, tmp_path: Path) -> None:
+    dataset_file = tmp_path / "messages.jsonl"
+    rows = [
+        {
+            "id": "test-01",
+            "split": "test",
+            "source": "synthetic",
+            "today": "2026-12-12",
+            "text": "Submit report tomorrow",
+            "needs_label": False,
+            "expected": [],
+        },
+        {
+            "id": "test-02",
+            "split": "test",
+            "source": "synthetic",
+            "today": "2026-12-12",
+            "text": "Team sync on Monday",
+            "needs_label": False,
+            "expected": [],
+        },
+    ]
+    dataset_file.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    results_dir = tmp_path / "results"
+
+    monkeypatch.setattr(run_eval_mod, "DATASET_PATH", dataset_file)
+    monkeypatch.setattr(run_eval_mod, "REAL_DATASET_PATH", tmp_path / "missing_real.jsonl")
+    monkeypatch.setattr(run_eval_mod, "RESULTS_DIR", results_dir)
+    monkeypatch.setattr(run_eval_mod.time, "sleep", lambda _s: None)
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    get_settings.cache_clear()
+    monkeypatch.setattr(sys, "argv", ["run_eval.py", "--split", "test", "--final"])
+
+    try:
+        rc = run_eval_main()
+    finally:
+        get_settings.cache_clear()
+
+    assert rc != 0
+    assert not results_dir.exists() or list(results_dir.glob("test-*.json")) == []

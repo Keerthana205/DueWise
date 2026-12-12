@@ -131,6 +131,13 @@ def main() -> int:
         )
 
     report = score_evaluation(records)
+    if args.final and report["provider_errors"] > 0:
+        print(
+            f"Error: {report['provider_errors']} provider error(s) occurred during --final run; "
+            "results are not valid and were not saved."
+        )
+        return 1
+
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     out_path = RESULTS_DIR / f"{args.split}-{timestamp}.json"
