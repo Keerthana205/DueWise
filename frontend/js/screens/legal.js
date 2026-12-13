@@ -75,7 +75,22 @@ export function renderLegalScreen({ user } = {}) {
           "You can edit or delete any deadline. You can export your open deadlines as a calendar file. You can delete your account in Settings, which removes your email, password hash, deadlines and request logs."
         ),
         el("h3", {}, "Contact"),
-        el("p", {}, "Questions about this policy: [contact email to be added]."),
+        el(
+          "p",
+          {},
+          "Questions about this policy: open an issue on ",
+          el(
+            "a",
+            {
+              href: "https://github.com/Keerthana205/DueWise/issues",
+              className: "settings-legal-link",
+              target: "_blank",
+              rel: "noopener noreferrer",
+            },
+            "GitHub Issues"
+          ),
+          "."
+        ),
         el("hr", { className: "legal-rule" }),
         el("h1", { id: "terms" }, "Terms of Use"),
         el("div", { className: "legal-updated" }, "Last updated 13 December 2026"),
