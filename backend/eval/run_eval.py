@@ -37,6 +37,7 @@ DATASET_PATH = BACKEND_DIR / "eval" / "data" / "messages.jsonl"
 REAL_DATASET_PATH = BACKEND_DIR / "eval" / "data" / "real_messages.jsonl"
 RESULTS_DIR = BACKEND_DIR / "eval" / "results"
 MIN_INTERVAL_SECONDS = 6.2  # <= 10 requests per minute
+RETRY_BACKOFFS = (10.0, 20.0)  # up to 3 total attempts per message
 
 
 def _load_dataset(split: str) -> list[dict]:
@@ -99,11 +100,9 @@ def main() -> int:
     records: list[dict] = []
     requests_used = 0
     total = len(eval_rows)
+    last_request_at: float | None = None
 
     for idx, row in enumerate(eval_rows, start=1):
-        if idx > 1:
-            time.sleep(MIN_INTERVAL_SECONDS)
-
         msg_id = row["id"]
         today_date = date.fromisoformat(row["today"])
         text = row["text"]
@@ -111,13 +110,41 @@ def main() -> int:
 
         predictions: list[dict] = []
         error_msg: str | None = None
-        requests_used += 1
 
-        try:
-            items = extract_deadlines(text=text, today=today_date, timezone=APP_TIMEZONE)
-            predictions = [item.model_dump(mode="json") for item in items]
-        except (AIProviderError, AIOutputError, AIRateLimitError) as exc:
-            error_msg = str(exc)
+        max_attempts = 1 + len(RETRY_BACKOFFS)
+        for attempt_idx in range(max_attempts):
+            if attempt_idx > 0:
+                backoff = RETRY_BACKOFFS[attempt_idx - 1]
+                elapsed = (
+                    time.monotonic() - last_request_at if last_request_at is not None else backoff
+                )
+                wait_s = max(backoff, MIN_INTERVAL_SECONDS - elapsed)
+                if wait_s > 0:
+                    time.sleep(wait_s)
+            elif last_request_at is not None:
+                elapsed = time.monotonic() - last_request_at
+                if elapsed < MIN_INTERVAL_SECONDS:
+                    time.sleep(MIN_INTERVAL_SECONDS - elapsed)
+
+            last_request_at = time.monotonic()
+            requests_used += 1
+
+            try:
+                items = extract_deadlines(text=text, today=today_date, timezone=APP_TIMEZONE)
+                predictions = [item.model_dump(mode="json") for item in items]
+                error_msg = None
+                break
+            except AIOutputError as exc:
+                error_msg = str(exc)
+                break
+            except (AIProviderError, AIRateLimitError) as exc:
+                error_msg = str(exc)
+                if attempt_idx + 1 < max_attempts:
+                    print(
+                        f"  Attempt {attempt_idx + 1} failed ({exc}); retrying in "
+                        f"{int(RETRY_BACKOFFS[attempt_idx])}s...",
+                        flush=True,
+                    )
 
         records.append(
             {
@@ -175,6 +202,20 @@ def main() -> int:
         f"Fully Correct: {report['fully_correct_count']}/{report['expected_total']} "
         f"({_format_pct(report['fully_correct_accuracy'])})"
     )
+    if report["provider_errors"] > 0:
+        answered_records = [r for r in records if r.get("error") is None]
+        answered_report = score_evaluation(answered_records)
+        print(
+            f"On Answered ({answered_report['expected_total']}) -> "
+            f"Title & Date: {answered_report['title_and_date_correct_count']}/{answered_report['expected_total']} "
+            f"({_format_pct(answered_report['title_and_date_accuracy'])}), "
+            f"Date: {_format_pct(answered_report['date_accuracy'])}, "
+            f"Time: {_format_pct(answered_report['time_accuracy'])}, "
+            f"Category: {_format_pct(answered_report['category_accuracy'])}, "
+            f"Fully Correct: {answered_report['fully_correct_count']}/{answered_report['expected_total']} "
+            f"({_format_pct(answered_report['fully_correct_accuracy'])}) "
+            f"(excludes {report['provider_errors']} provider-error message(s))"
+        )
     print(
         f"No-deadline accuracy: {report['no_deadline_correct']}/{report['no_deadline_total']} "
         f"({_format_pct(report['no_deadline_accuracy'])})"
@@ -183,12 +224,18 @@ def main() -> int:
     print(f"Provider errors: {report['provider_errors']}")
     print(f"Results saved to: {out_path}")
 
-    if report["failed_messages"]:
+    provider_error_msgs = [f for f in report["failed_messages"] if f.get("error")]
+    answer_fail_msgs = [f for f in report["failed_messages"] if not f.get("error")]
+
+    if provider_error_msgs:
+        print("\n=== Provider Errors ===")
+        for fail in provider_error_msgs:
+            print(f"- {fail['id']}: {fail['error']}")
+
+    if answer_fail_msgs:
         print("\n=== Failed Messages ===")
-        for fail in report["failed_messages"]:
+        for fail in answer_fail_msgs:
             print(f"- {fail['id']}:")
-            if fail["error"]:
-                print(f"  Error: {fail['error']}")
             print(f"  Expected: {json.dumps(fail['expected'])}")
             print(f"  Actual:   {json.dumps(fail['actual'])}")
 

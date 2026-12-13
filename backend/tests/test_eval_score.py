@@ -3,7 +3,9 @@ from pathlib import Path
 import re
 import sys
 
+from app.ai_provider import AIOutputError, AIRateLimitError
 from app.config import get_settings
+from app.schemas import ExtractedDeadline
 import eval.run_eval as run_eval_mod
 from eval.run_eval import main as run_eval_main
 from eval.score import score_evaluation
@@ -267,3 +269,73 @@ def test_label_real_message_updates_only_next_unlabeled_slot(tmp_path: Path) -> 
     assert updated["expected"] == [
         {"title_keywords": ["os", "lab"], "due_date": "2026-12-14", "due_time": "17:00", "category": "student"}
     ]
+
+
+def test_run_eval_retries_transient_errors_twice_then_succeeds(monkeypatch, tmp_path: Path) -> None:
+    dataset_file = tmp_path / "messages.jsonl"
+    rows = [
+        {
+            "id": "dev-retry",
+            "split": "dev",
+            "source": "synthetic",
+            "today": "2026-12-12",
+            "text": "Submit OS lab tomorrow 5pm",
+            "needs_label": False,
+            "expected": [
+                {"title_keywords": ["os", "lab"], "due_date": "2026-12-13", "due_time": "17:00", "category": "student"}
+            ],
+        },
+        {
+            "id": "dev-output-err",
+            "split": "dev",
+            "source": "synthetic",
+            "today": "2026-12-12",
+            "text": "Invalid output message",
+            "needs_label": False,
+            "expected": [
+                {"title_keywords": ["quiz"], "due_date": "2026-12-14", "due_time": None, "category": "student"}
+            ],
+        },
+    ]
+    dataset_file.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    results_dir = tmp_path / "results"
+
+    sleeps: list[float] = []
+    attempts_by_text: dict[str, int] = {}
+
+    def _stub_extract(text: str, today, timezone: str):
+        attempts_by_text[text] = attempts_by_text.get(text, 0) + 1
+        if text == "Invalid output message":
+            raise AIOutputError("bad json")
+        if attempts_by_text[text] <= 2:
+            raise AIRateLimitError("429 busy")
+        return [
+            ExtractedDeadline(
+                title="OS lab",
+                due_date="2026-12-13",
+                due_time="17:00",
+                category="student",
+                priority="medium",
+                confidence=0.95,
+                source_snippet="tomorrow 5pm",
+            )
+        ]
+
+    monkeypatch.setattr(run_eval_mod, "DATASET_PATH", dataset_file)
+    monkeypatch.setattr(run_eval_mod, "REAL_DATASET_PATH", tmp_path / "missing_real.jsonl")
+    monkeypatch.setattr(run_eval_mod, "RESULTS_DIR", results_dir)
+    monkeypatch.setattr(run_eval_mod, "extract_deadlines", _stub_extract)
+    monkeypatch.setattr(run_eval_mod.time, "sleep", lambda s: sleeps.append(s))
+    monkeypatch.setattr(sys, "argv", ["run_eval.py", "--split", "dev"])
+
+    rc = run_eval_main()
+    assert rc == 0
+    assert attempts_by_text["Submit OS lab tomorrow 5pm"] == 3
+    assert attempts_by_text["Invalid output message"] == 1
+    assert any(abs(s - 10.0) < 0.01 for s in sleeps)
+    assert any(abs(s - 20.0) < 0.01 for s in sleeps)
+
+    saved = json.loads(next(results_dir.glob("dev-*.json")).read_text(encoding="utf-8"))
+    assert saved["requests_used"] == 4
+    assert saved["metrics"]["provider_errors"] == 1
+    assert saved["metrics"]["title_and_date_correct_count"] == 1
