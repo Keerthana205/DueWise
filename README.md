@@ -1,3 +1,5 @@
+![DueWise AI deadline tracker header](docs/header.svg)
+
 # DueWise
 
 DueWise is an AI deadline tracker that turns pasted messages, emails and receipts into tracked deadlines.
@@ -41,6 +43,8 @@ The frontend is built with vanilla HTML, CSS and JavaScript hosted on GitHub Pag
 - All-day deadlines are stored as 23:59 IST; all datetimes are stored in UTC.
 
 ## Accuracy
+
+![DueWise held-out test accuracy: deadlines found 33 of 33, fully correct 28 of 33 (84.9%), no-deadline messages 3 of 3](docs/results.svg)
 
 Evaluation was run on a held-out `test` split (30 messages: 20 synthetic, 10 hand-written or real) and a `dev` split. The prompt was tuned only on `dev`, and the `test` split was run once with `--final`. Because the sample is small, treat these numbers as indicative.
 
