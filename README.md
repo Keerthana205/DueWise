@@ -1,20 +1,21 @@
-![DueWise AI deadline tracker header](docs/header.svg)
+<p align="center">
+  <a href="https://keerthana205.github.io/DueWise/">
+    <img src="docs/header.svg" alt="DueWise header with logo, title, summary pills, and a preview of the Deadlines screen">
+  </a>
+</p>
 
-# DueWise
+<p align="center">
+  An AI deadline tracker that turns pasted messages, emails and receipts into tracked deadlines.
+</p>
 
-DueWise is an AI deadline tracker that turns pasted messages, emails and receipts into tracked deadlines.
+<p align="center">
+  <a href="https://keerthana205.github.io/DueWise/">Live app</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#accuracy">Accuracy</a> ·
+  <a href="#local-setup">Setup</a>
+</p>
 
-Live app: https://keerthana205.github.io/DueWise/
-
-## Screenshots
-
-| Deadlines | Add from text |
-| --- | --- |
-| ![Deadlines](docs/screens/deadlines.png) | ![Add from text](docs/screens/add-text.png) |
-
-| Review | Mobile |
-| --- | --- |
-| ![Review](docs/screens/review.png) | ![Mobile](docs/screens/mobile.png) |
+![DueWise extraction flow from pasted text to two reviewed deadlines](docs/demo.svg)
 
 ## What it does
 
@@ -24,44 +25,18 @@ When you need to decide where to start, "Do first" ranks your open deadlines usi
 
 ## Architecture
 
-![DueWise Architecture](docs/architecture.svg)
+![DueWise architecture diagram showing Browser on GitHub Pages, FastAPI on Vercel, Neon Postgres, and Gemini API](docs/architecture.svg)
 
-The frontend is built with vanilla HTML, CSS and JavaScript hosted on GitHub Pages, talking to a FastAPI, SQLAlchemy and Pydantic backend deployed on Vercel. Data is stored in Postgres on Neon (with SQLite for local development), and extraction runs on Gemini 3.5 Flash Lite. Authentication uses JWT with bcrypt password hashing, and GitHub Actions runs CI. Total running cost is zero.
-
-## Privacy and safety
-
-- Pasted text is sent to a third-party AI provider (Google Gemini API) for extraction, is never stored or logged by DueWise, and never goes into browser storage.
-- Unsaved form drafts stay in memory only; the auth token is kept in `sessionStorage` only.
-- Strict Content Security Policy with no inline scripts, and no API keys in the frontend.
-- DueWise is for users aged 18 and over only.
-- Deleting an account removes all user data and personal records.
-
-## Limits and rate control
-
-- 30 AI requests per user per day (counted in `Asia/Kolkata` days).
-- Global daily cap of 300 AI requests and 50 new users per day.
-- All-day deadlines are stored as 23:59 IST; all datetimes are stored in UTC.
+The frontend is built with vanilla HTML, CSS and JavaScript hosted on GitHub Pages, talking to a FastAPI, SQLAlchemy and Pydantic backend deployed on Vercel.
+Data is stored in Postgres on Neon (with SQLite for local development), and extraction runs on Gemini 3.5 Flash Lite.
+Authentication uses JWT with bcrypt password hashing, and GitHub Actions runs CI.
+Total running cost is zero. See [docs/DEPLOY.md](docs/DEPLOY.md) for Vercel, Neon Postgres and GitHub Pages deployment steps.
 
 ## Accuracy
 
-![DueWise held-out test accuracy: deadlines found 33 of 33, fully correct 28 of 33 (84.9%), no-deadline messages 3 of 3](docs/results.svg)
+![DueWise accuracy results: 84.9% fully correct on the held-out test split with Test and Dev comparison table](docs/results.svg)
 
-Evaluation was run on a held-out `test` split (30 messages: 20 synthetic, 10 hand-written or real) and a `dev` split. The prompt was tuned only on `dev`, and the `test` split was run once with `--final`. Because the sample is small, treat these numbers as indicative.
-
-| Metric | Test (30 messages) | Dev |
-| --- | --- | --- |
-| Deadlines found | 33 of 33 | - |
-| Precision | 100% | 100% |
-| Recall | 100% | 96.3% |
-| Fully correct (title, date, time, category) | 28 of 33 (84.9%) | 25 of 27 (92.6%) |
-| Date accuracy | 97.0% | - |
-| Time accuracy | 93.9% | - |
-| Category accuracy | 93.9% | - |
-| No-deadline messages | 3 of 3 | - |
-| Injection attempts | 2 of 2 | - |
-| Provider errors | 0 | - |
-
-## Known failures
+### Known failures
 
 | Case | Observation | IDs | Kind |
 | --- | --- | --- | --- |
@@ -71,7 +46,24 @@ Evaluation was run on a held-out `test` split (30 messages: 20 synthetic, 10 han
 | Week-end phrasing | Ambiguous Friday vs Saturday for "end of this week" | `test-17` | Label ambiguity |
 | Compound sentences | Sometimes merges two deadlines in one sentence | `dev-15` | Model error |
 
-## Local setup, tests and evaluation
+## Privacy and safety
+
+- Pasted text is sent to a third-party AI provider (Google Gemini API) for extraction, is never stored or logged by DueWise, and never goes into browser storage.
+- Unsaved form drafts stay in memory only; the auth token is kept in `sessionStorage` only.
+- Strict Content Security Policy with no inline scripts, and no API keys in the frontend.
+- DueWise is for users aged 18 and over only.
+- Deleting an account removes all user data and personal records.
+
+## Limits
+
+- 30 AI requests per user per day (counted in `Asia/Kolkata` days).
+- Global daily cap of 300 AI requests and 50 new users per day.
+- All-day deadlines are stored as 23:59 IST; all datetimes are stored in UTC.
+
+## Local setup
+
+<details>
+<summary>Backend and frontend setup commands</summary>
 
 ### Local Backend Setup
 
@@ -135,7 +127,12 @@ Run frontend unit tests with Node:
 node --test frontend/tests/format.test.mjs
 ```
 
-### Accuracy Evaluation
+</details>
+
+## Evaluation commands
+
+<details>
+<summary>Prompt evaluation and labeling commands</summary>
 
 Rule: tune the extraction prompt only on the `dev` split, and run the `test` split only at the end with `--final` after all real `test` slots are labeled.
 
@@ -147,10 +144,8 @@ python eval/run_eval.py --split test --final
 
 Use `python scripts/label_real_message.py` (from `backend/`) to interactively fill the next `needs_label: true` slot in `eval/data/real_messages.jsonl`.
 
-### Font License
+</details>
+
+## Font licence
 
 The self-hosted Switzer variable font file in `frontend/fonts/` is licensed under the ITF Free Font License (FFL) (`frontend/fonts/FFL.txt`).
-
-### Deployment
-
-See [docs/DEPLOY.md](docs/DEPLOY.md) for Vercel, Neon Postgres and GitHub Pages deployment steps.

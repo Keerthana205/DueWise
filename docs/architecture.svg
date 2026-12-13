@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" width="1200" height="520" role="img" aria-labelledby="arch-title arch-desc">
   <title id="arch-title">DueWise System Architecture</title>
-  <desc id="arch-desc">Left-to-right architecture diagram showing Browser on GitHub Pages communicating over HTTPS and JWT with FastAPI on Vercel, which connects via SQL to Neon Postgres and sends extract requests to the Gemini API without storing pasted text.</desc>
+  <desc id="arch-desc">Left-to-right architecture diagram showing Browser on GitHub Pages communicating over HTTPS and JWT with FastAPI on Vercel (with JWT auth, Rate limits, and ICS export), connecting via SQL to Neon Postgres and sending extract requests to the Gemini API inside a dashed privacy boundary.</desc>
   <defs>
     <style>@font-face {
   font-family: "Switzer";
@@ -9,45 +9,60 @@
   font-style: normal;
 }
 text { font-family: "Switzer", Arial, sans-serif; }</style>
-    <marker id="arrow-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <marker id="arch-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#B7D98B"/>
     </marker>
   </defs>
 
-  <rect width="1200" height="520" fill="#E7ECE8"/>
+  <!-- App background panel (transparent outer canvas) -->
+  <rect x="8" y="8" width="1184" height="504" rx="16" fill="#E7ECE8" stroke="#D6DBD7" stroke-width="1"/>
 
   <!-- Browser (GitHub Pages) -->
-  <rect x="50" y="190" width="230" height="140" rx="14" fill="#F3F5F2" stroke="#D6DBD7" stroke-width="1"/>
-  <text x="165" y="246" text-anchor="middle" font-size="22" font-weight="700" fill="#14252B">Browser</text>
-  <rect x="103" y="266" width="124" height="26" rx="13" fill="#E7ECE8" stroke="#D6DBD7" stroke-width="1"/>
-  <text x="165" y="284" text-anchor="middle" font-size="13" font-weight="600" fill="#3F5156">GitHub Pages</text>
+  <rect x="44" y="182" width="220" height="156" rx="14" fill="#F3F5F2" stroke="#D6DBD7" stroke-width="1"/>
+  <text x="154" y="236" text-anchor="middle" font-size="22" font-weight="700" fill="#14252B">Browser</text>
+  <rect x="92" y="256" width="124" height="26" rx="13" fill="#E7ECE8" stroke="#D6DBD7" stroke-width="1"/>
+  <text x="154" y="274" text-anchor="middle" font-size="13" font-weight="600" fill="#3F5156">GitHub Pages</text>
+  <text x="154" y="310" text-anchor="middle" font-size="12.5" fill="#3F5156">Vanilla HTML, CSS, JS</text>
 
-  <!-- FastAPI (Vercel) -->
-  <rect x="420" y="190" width="230" height="140" rx="14" fill="#1E3A32"/>
-  <text x="535" y="246" text-anchor="middle" font-size="22" font-weight="700" fill="#F3F5F2">FastAPI</text>
-  <rect x="490" y="266" width="90" height="26" rx="13" fill="#152923"/>
-  <text x="535" y="284" text-anchor="middle" font-size="13" font-weight="600" fill="#F3F5F2">Vercel</text>
+  <!-- FastAPI (Vercel) with 3 chips -->
+  <rect x="396" y="152" width="276" height="216" rx="14" fill="#1E3A32"/>
+  <text x="534" y="198" text-anchor="middle" font-size="22" font-weight="700" fill="#F3F5F2">FastAPI</text>
+  <rect x="489" y="212" width="90" height="26" rx="13" fill="#152923"/>
+  <text x="534" y="230" text-anchor="middle" font-size="13" font-weight="600" fill="#F3F5F2">Vercel</text>
+
+  <!-- Three small chips inside FastAPI -->
+  <rect x="418" y="264" width="76" height="26" rx="13" fill="#152923"/>
+  <text x="456" y="281" text-anchor="middle" font-size="12" font-weight="600" fill="#F3F5F2">JWT auth</text>
+
+  <rect x="502" y="264" width="82" height="26" rx="13" fill="#152923"/>
+  <text x="543" y="281" text-anchor="middle" font-size="12" font-weight="600" fill="#F3F5F2">Rate limits</text>
+
+  <rect x="592" y="264" width="60" height="26" rx="13" fill="#152923"/>
+  <text x="622" y="281" text-anchor="middle" font-size="12" font-weight="600" fill="#F3F5F2">ICS</text>
+
+  <text x="534" y="328" text-anchor="middle" font-size="12.5" fill="#F3F5F2" fill-opacity="0.78">SQLAlchemy + Pydantic</text>
 
   <!-- Neon Postgres -->
-  <rect x="860" y="80" width="290" height="130" rx="14" fill="#1E3A32"/>
-  <text x="1005" y="138" text-anchor="middle" font-size="22" font-weight="700" fill="#F3F5F2">Neon Postgres</text>
-  <text x="1005" y="168" text-anchor="middle" font-size="14" fill="#F3F5F2">Deadlines, users, daily counters</text>
+  <rect x="854" y="76" width="290" height="132" rx="14" fill="#1E3A32"/>
+  <text x="999" y="132" text-anchor="middle" font-size="22" font-weight="700" fill="#F3F5F2">Neon Postgres</text>
+  <text x="999" y="164" text-anchor="middle" font-size="13.5" fill="#F3F5F2" fill-opacity="0.82">Deadlines, users, daily counters</text>
 
-  <!-- Gemini API -->
-  <rect x="860" y="300" width="290" height="140" rx="14" fill="#B7D98B"/>
-  <text x="1005" y="360" text-anchor="middle" font-size="22" font-weight="700" fill="#14252B">Gemini API</text>
-  <text x="1005" y="390" text-anchor="middle" font-size="14" fill="#14252B">text leaves the device, not stored</text>
+  <!-- Dashed outline around Gemini API -->
+  <rect x="838" y="276" width="322" height="184" rx="16" fill="none" stroke="#3F5156" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="854" y="294" width="290" height="126" rx="14" fill="#B7D98B"/>
+  <text x="999" y="350" text-anchor="middle" font-size="22" font-weight="700" fill="#14252B">Gemini API</text>
+  <text x="999" y="380" text-anchor="middle" font-size="13.5" fill="#14252B">Gemini 3.5 Flash Lite</text>
+  <text x="999" y="446" text-anchor="middle" font-size="12.5" font-weight="600" fill="#3F5156">Text leaves the device here, not stored</text>
 
   <!-- Arrow: Browser -> FastAPI -->
-  <line x1="280" y1="260" x2="412" y2="260" stroke="#B7D98B" stroke-width="3" marker-end="url(#arrow-accent)"/>
-  <text x="350" y="244" text-anchor="middle" font-size="14" font-weight="600" fill="#14252B">HTTPS and JWT</text>
+  <line x1="264" y1="260" x2="388" y2="260" stroke="#B7D98B" stroke-width="3.5" marker-end="url(#arch-arrow)"/>
+  <text x="330" y="242" text-anchor="middle" font-size="13.5" font-weight="600" fill="#14252B">HTTPS and JWT</text>
 
   <!-- Arrow: FastAPI -> Neon Postgres -->
-  <path d="M 650 230 L 690 230 L 690 145 L 852 145" fill="none" stroke="#B7D98B" stroke-width="3" marker-end="url(#arrow-accent)"/>
-  <text x="775" y="130" text-anchor="middle" font-size="14" font-weight="600" fill="#14252B">SQL</text>
+  <path d="M 672 224 L 716 224 L 716 142 L 846 142" fill="none" stroke="#B7D98B" stroke-width="3.5" marker-end="url(#arch-arrow)"/>
+  <text x="782" y="126" text-anchor="middle" font-size="13.5" font-weight="600" fill="#14252B">SQL</text>
 
   <!-- Arrow: FastAPI -> Gemini API -->
-  <path d="M 650 290 L 690 290 L 690 370 L 852 370" fill="none" stroke="#B7D98B" stroke-width="3" marker-end="url(#arrow-accent)"/>
-  <text x="775" y="354" text-anchor="middle" font-size="14" font-weight="600" fill="#14252B">extract request</text>
-  <text x="775" y="392" text-anchor="middle" font-size="12" fill="#3F5156">pasted text is not stored</text>
+  <path d="M 672 296 L 716 296 L 716 358 L 846 358" fill="none" stroke="#B7D98B" stroke-width="3.5" marker-end="url(#arch-arrow)"/>
+  <text x="776" y="340" text-anchor="middle" font-size="13.5" font-weight="600" fill="#14252B">extract request</text>
 </svg>
