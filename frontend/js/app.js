@@ -89,16 +89,62 @@ setUnauthorizedHandler(() => {
 async function refreshSessionAndUsage() {
   if (!getToken()) {
     state.user = null;
-    return false;
+    return { status: "no_token" };
   }
   try {
     const [user, usage] = await Promise.all([getMe(), getUsage()]);
     state.user = user;
     state.usage = usage;
-    return true;
-  } catch (_err) {
-    return false;
+    return { status: "ok" };
+  } catch (err) {
+    if (err && err.status === 401) {
+      return { status: "unauthorized" };
+    }
+    return {
+      status: "error",
+      detail:
+        (err && err.detail) ||
+        "The server isn't responding. Wait a few seconds and try again.",
+    };
   }
+}
+
+function renderConnectionErrorScreen(detail) {
+  return el(
+    "main",
+    { className: "main-col" },
+    el(
+      "div",
+      { className: "error-card", role: "alert", "aria-live": "assertive" },
+      el("div", { className: "card-title-17" }, "Could not reach the server"),
+      el("p", { className: "card-body-muted-6" }, detail),
+      el(
+        "div",
+        { className: "flex-row-gap-10 mt-14" },
+        el(
+          "button",
+          {
+            type: "button",
+            className: "btn-pill btn-teal",
+            onClick: () => renderRoute(),
+          },
+          "Try again"
+        ),
+        el(
+          "button",
+          {
+            type: "button",
+            className: "btn-pill btn-outline-line",
+            onClick: () => {
+              performSignOut();
+              navigate("#/signin");
+            },
+          },
+          "Sign out"
+        )
+      )
+    )
+  );
 }
 
 async function refreshUsage() {
@@ -556,9 +602,17 @@ async function renderRoute() {
   }
 
   if (!state.user) {
-    const ok = await refreshSessionAndUsage();
-    if (!ok) {
+    const sessionRes = await refreshSessionAndUsage();
+    if (sessionRes.status === "no_token" || sessionRes.status === "unauthorized") {
+      clearToken();
       navigate("#/signin");
+      return;
+    }
+    if (sessionRes.status === "error") {
+      state.shell = null;
+      root.textContent = "";
+      root.appendChild(renderConnectionErrorScreen(sessionRes.detail));
+      window.scrollTo(0, 0);
       return;
     }
   }
