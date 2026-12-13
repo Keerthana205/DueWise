@@ -40,22 +40,28 @@ def test_messages_jsonl_has_no_emails_phones_or_http_links() -> None:
 
 def test_messages_jsonl_structure_and_balance() -> None:
     rows = _load_all_rows(DATASET_PATH)
-    assert len(rows) == 20
+    assert len(rows) == 40
     assert all(r["source"] == "synthetic" for r in rows)
 
     dev = [r for r in rows if r["split"] == "dev"]
     test = [r for r in rows if r["split"] == "test"]
-    assert len(dev) == 10
-    assert len(test) == 10
+    assert len(dev) == 20
+    assert len(test) == 20
+    assert sum(1 for r in dev if r["category_group"] == "student") == 8
+    assert sum(1 for r in dev if r["category_group"] == "work") == 7
+    assert sum(1 for r in dev if r["category_group"] == "subscription") == 5
+    assert sum(1 for r in test if r["category_group"] == "student") == 7
+    assert sum(1 for r in test if r["category_group"] == "work") == 8
+    assert sum(1 for r in test if r["category_group"] == "subscription") == 5
 
     if REAL_DATASET_PATH.is_file():
         real_rows = _load_all_rows(REAL_DATASET_PATH)
         assert len(real_rows) == 20
         assert all(r["source"] == "real" for r in real_rows)
         all_rows = rows + real_rows
-        assert sum(1 for r in all_rows if r["category_group"] == "student") == 15
-        assert sum(1 for r in all_rows if r["category_group"] == "work") == 15
-        assert sum(1 for r in all_rows if r["category_group"] == "subscription") == 10
+        assert sum(1 for r in all_rows if r["category_group"] == "student") == 22
+        assert sum(1 for r in all_rows if r["category_group"] == "work") == 23
+        assert sum(1 for r in all_rows if r["category_group"] == "subscription") == 15
 
 
 def test_two_stage_scoring_title_match_and_field_accuracies() -> None:
