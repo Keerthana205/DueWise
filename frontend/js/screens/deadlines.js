@@ -19,6 +19,10 @@ import {
 
 let cachedSummary = null;
 
+export function clearCachedSummary() {
+  cachedSummary = null;
+}
+
 function buildListSkeleton() {
   const row = (w1, w2) =>
     el(
@@ -268,6 +272,7 @@ export function renderDeadlinesScreen({
           toggleBtn.disabled = true;
           try {
             await updateDeadline(item.id, { status: isDone ? "open" : "done" });
+            clearCachedSummary();
             cachedDoneItems = null;
             deadlinesCache.doneItems = null;
             const reduced = prefersReducedMotion();
@@ -310,6 +315,7 @@ export function renderDeadlinesScreen({
               e.stopPropagation();
               try {
                 await deleteDeadline(item.id);
+                clearCachedSummary();
                 confirmDeleteId = null;
                 cachedDoneItems = null;
                 deadlinesCache.doneItems = null;
@@ -420,6 +426,7 @@ export function renderDeadlinesScreen({
                 onClick: async () => {
                   try {
                     await deleteDeadline(item.id);
+                    clearCachedSummary();
                     confirmDeleteId = null;
                     mobileMenuId = null;
                     cachedDoneItems = null;
@@ -455,6 +462,7 @@ export function renderDeadlinesScreen({
                 className: "btn-pill btn-teal",
                 onClick: async () => {
                   await updateDeadline(item.id, { status: isDone ? "open" : "done" });
+                  clearCachedSummary();
                   mobileMenuId = null;
                   cachedDoneItems = null;
                   deadlinesCache.doneItems = null;

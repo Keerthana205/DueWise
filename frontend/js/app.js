@@ -22,7 +22,7 @@ import {
   getInitials,
 } from "./format.js";
 import { renderAuthScreen } from "./screens/auth.js";
-import { renderDeadlinesScreen } from "./screens/deadlines.js";
+import { clearCachedSummary, renderDeadlinesScreen } from "./screens/deadlines.js";
 import { renderAddTextScreen } from "./screens/addText.js";
 import { renderReviewScreen } from "./screens/review.js";
 import { renderSettingsScreen } from "./screens/settings.js";
@@ -80,6 +80,7 @@ setUnauthorizedHandler(() => {
   state.deadlinesById.clear();
   state.shell = null;
   state.deadlinesCache = { groupedOpen: null, doneItems: null };
+  clearCachedSummary();
   clearAllDrafts(state.drafts);
   closeActiveToast();
   navigate("#/signin");
@@ -151,6 +152,7 @@ function performSignOut() {
   state.deadlinesById.clear();
   state.shell = null;
   state.deadlinesCache = { groupedOpen: null, doneItems: null };
+  clearCachedSummary();
   clearAllDrafts(state.drafts);
   closeActiveToast();
 }

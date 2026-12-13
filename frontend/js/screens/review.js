@@ -1,4 +1,5 @@
 import { createDeadlines, listDeadlines, updateDeadline } from "../api.js";
+import { clearCachedSummary } from "./deadlines.js";
 import { isManualDraftDirty } from "../drafts.js";
 import {
   APP_TIMEZONE,
@@ -322,6 +323,7 @@ export function renderReviewScreen(
           priority: d.priority,
           notes: d.notes.trim() || null,
         });
+        clearCachedSummary();
         if (setBanner) setBanner("Deadline updated.", false);
         navigate("#/deadlines");
         return;
@@ -336,6 +338,7 @@ export function renderReviewScreen(
         notes: d.notes.trim() || null,
       }));
       const created = await createDeadlines(payload);
+      clearCachedSummary();
       const msg = formatSaveBannerText(payload.length, created.length);
       if (setBanner) {
         setBanner(msg, false);
