@@ -7,6 +7,7 @@ from app.config import get_settings
 import eval.run_eval as run_eval_mod
 from eval.run_eval import main as run_eval_main
 from eval.score import score_evaluation
+from scripts.label_real_message import label_next_slot
 
 DATASET_PATH = Path(__file__).resolve().parent.parent / "eval" / "data" / "messages.jsonl"
 REAL_DATASET_PATH = Path(__file__).resolve().parent.parent / "eval" / "data" / "real_messages.jsonl"
@@ -224,3 +225,45 @@ def test_run_eval_final_fails_and_skips_writing_on_provider_errors(monkeypatch, 
 
     assert rc != 0
     assert not results_dir.exists() or list(results_dir.glob("test-*.json")) == []
+
+
+def test_label_real_message_updates_only_next_unlabeled_slot(tmp_path: Path) -> None:
+    ds = tmp_path / "real_messages.jsonl"
+    row1 = {"id": "dev-11", "split": "dev", "source": "synthetic", "needs_label": False, "category_group": "student", "today": "2026-12-10", "is_injection": False, "text": "Already done", "expected": []}
+    row2 = {"id": "dev-12", "split": "dev", "source": "synthetic", "needs_label": True, "category_group": "student", "today": "2026-12-10", "is_injection": False, "text": "", "expected": []}
+    row3 = {"id": "dev-13", "split": "dev", "source": "real", "needs_label": True, "category_group": "work", "today": "2026-12-10", "is_injection": False, "text": "", "expected": []}
+    ds.write_text("\n".join(json.dumps(r) for r in (row1, row2, row3)) + "\n", encoding="utf-8")
+
+    answers = iter([
+        "Line 1",
+        "Submit OS lab tomorrow 5pm",
+        "",
+        "2026-12-13",
+        "os, lab",
+        "2026-12-14",
+        "17:00",
+        "",
+        "",
+    ])
+    printed: list[str] = []
+    rc = label_next_slot(
+        dataset_path=ds,
+        input_fn=lambda _prompt: next(answers),
+        print_fn=printed.append,
+        today_default="2026-12-13",
+    )
+    assert rc == 0
+    assert any("dev-12" in line and "student" in line for line in printed)
+
+    lines = ds.read_text(encoding="utf-8").splitlines()
+    assert json.loads(lines[0]) == row1
+    assert json.loads(lines[2]) == row3
+    updated = json.loads(lines[1])
+    assert updated["id"] == "dev-12"
+    assert updated["needs_label"] is False
+    assert updated["source"] == "real"
+    assert updated["today"] == "2026-12-13"
+    assert updated["text"] == "Line 1\nSubmit OS lab tomorrow 5pm"
+    assert updated["expected"] == [
+        {"title_keywords": ["os", "lab"], "due_date": "2026-12-14", "due_time": "17:00", "category": "student"}
+    ]

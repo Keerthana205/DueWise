@@ -57,9 +57,12 @@ pytest -v
 Rule: tune the extraction prompt only on the `dev` split, and run the `test` split only at the end with `--final` after all real `test` slots are labeled.
 
 ```bash
+python scripts/label_real_message.py
 python eval/run_eval.py --split dev
 python eval/run_eval.py --split test --final
 ```
+
+Use `python scripts/label_real_message.py` (from `backend/`) to interactively fill the next `needs_label: true` slot in `eval/data/real_messages.jsonl`.
 
 ## Local Frontend Setup
 
