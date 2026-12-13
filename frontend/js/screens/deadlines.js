@@ -14,9 +14,7 @@ import {
   el,
   formatCategoryLabel,
   formatMobileRelativeLabel,
-  formatNextDueStatus,
   formatRelativeLabel,
-  formatRowDueTime,
 } from "../format.js";
 
 let cachedSummary = null;
@@ -48,6 +46,7 @@ function buildListSkeleton() {
 export function renderDeadlinesScreen({
   navigate,
   refreshUsage,
+  usage = { used: 0, limit: 30 },
   updateSidebarBadges,
   deadlinesCache = { groupedOpen: null, doneItems: null },
   cacheDeadlines,
@@ -63,6 +62,16 @@ export function renderDeadlinesScreen({
   let hasLoadedOnce = Boolean(cachedGroupedOpen);
   const filterPillMap = new Map();
   const showCompletedBtns = [];
+  let completedWrapEl = null;
+  let completedRemoveTimer = null;
+
+  function prefersReducedMotion() {
+    return (
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+  }
 
   const container = el("main", { className: "main-col" });
   const bannerSlot = el("div", { role: "status", "aria-live": "polite", hidden: true });
@@ -109,6 +118,17 @@ export function renderDeadlinesScreen({
     }
   }
 
+  function setShowCompleted(nextVal) {
+    if (showCompleted === nextVal) return;
+    showCompleted = nextVal;
+    syncShowCompletedButtons();
+    if (showCompleted && cachedDoneItems === null) {
+      fetchDoneItems();
+    } else {
+      syncCompletedSection({ animate: true });
+    }
+  }
+
   function buildShowCompletedToggle(idSuffix) {
     const toggleBtn = el(
       "button",
@@ -117,15 +137,7 @@ export function renderDeadlinesScreen({
         className: "switch-pill",
         "aria-labelledby": `show-completed-lbl-${idSuffix}`,
         "aria-pressed": String(showCompleted),
-        onClick: async () => {
-          showCompleted = !showCompleted;
-          syncShowCompletedButtons();
-          if (showCompleted && cachedDoneItems === null) {
-            await fetchDoneItems();
-          } else {
-            renderListFromCache();
-          }
-        },
+        onClick: () => setShowCompleted(!showCompleted),
       },
       el("span", { className: "switch-knob" })
     );
@@ -141,22 +153,31 @@ export function renderDeadlinesScreen({
   function syncFilterPills(counts) {
     const countByKey = counts
       ? {
-          all: counts.all,
-          student: counts.student,
-          work: counts.work,
-          subscription: counts.subscription,
-          other: counts.other,
-        }
+        all: counts.all,
+        student: counts.student,
+        work: counts.work,
+        subscription: counts.subscription,
+        other: counts.other,
+      }
       : null;
+
+    if (countByKey && activeCategory && countByKey[activeCategory] === 0) {
+      activeCategory = null;
+    }
 
     for (const [key, entry] of filterPillMap.entries()) {
       const isActive = activeCategory === key;
       entry.btn.className = `filter-pill${isActive ? " active" : ""}`;
       entry.btn.setAttribute("aria-pressed", String(isActive));
-      entry.badge.className = `badge-circle tabular ${isActive ? "badge-amber" : "badge-chip"}`;
-      if (countByKey) {
-        const countKey = key === null ? "all" : key;
-        entry.badge.textContent = String(countByKey[countKey]);
+      if (entry.badge) {
+        entry.badge.className = `badge-circle tabular ${isActive ? "badge-amber" : "badge-chip"}`;
+        if (countByKey) {
+          const countKey = key === null ? "all" : key;
+          entry.badge.textContent = String(countByKey[countKey]);
+        }
+      }
+      if (countByKey && key !== null) {
+        entry.btn.hidden = countByKey[key] === 0;
       }
     }
   }
@@ -183,19 +204,22 @@ export function renderDeadlinesScreen({
       const badgeClass = isActive ? "badge-amber" : "badge-chip";
       const labelNode = t.mobileLabel
         ? el(
-            "span",
-            {},
-            el("span", { className: "tab-label-desktop" }, t.label),
-            el("span", { className: "tab-label-mobile" }, t.mobileLabel)
-          )
+          "span",
+          {},
+          el("span", { className: "tab-label-desktop" }, t.label),
+          el("span", { className: "tab-label-mobile" }, t.mobileLabel)
+        )
         : el("span", {}, t.label);
 
-      const badgeEl = el("span", { className: `badge-circle tabular ${badgeClass}` }, String(t.count));
+      const badgeEl = t.key === null
+        ? null
+        : el("span", { className: `badge-circle tabular ${badgeClass}` }, String(t.count));
       const pillBtn = el(
         "button",
         {
           type: "button",
           className: `filter-pill${isActive ? " active" : ""}`,
+          hidden: t.key !== null && t.count === 0,
           "aria-pressed": String(isActive),
           "aria-label": t.mobileLabel ? t.label : null,
           onClick: () => {
@@ -226,9 +250,11 @@ export function renderDeadlinesScreen({
     const chip = formatDateChipFromIso(item.due_at);
     const chipClass =
       groupKey === "overdue" ? "overdue" : groupKey === "today" ? "today" : "";
-    const dueTimeText = formatRowDueTime(item.due_at, item.all_day);
     const relText = isDone ? "completed" : formatRelativeLabel(item.due_at, item.all_day);
     const mobileRelText = isDone ? "completed" : formatMobileRelativeLabel(item.due_at, item.all_day);
+
+    const rowWrap = el("div", { className: "deadline-row-anim" });
+    const rowInner = el("div", { className: "deadline-row-anim-inner" });
 
     const toggleBtn = el(
       "button",
@@ -236,7 +262,7 @@ export function renderDeadlinesScreen({
         type: "button",
         className: "done-circle-btn",
         "aria-pressed": String(isDone),
-        "aria-label": isDone ? `Reopen ${item.title}` : `Mark ${item.title} as done`,
+        "aria-label": isDone ? "Reopen" : "Mark done",
         onClick: async (e) => {
           e.stopPropagation();
           toggleBtn.disabled = true;
@@ -244,8 +270,14 @@ export function renderDeadlinesScreen({
             await updateDeadline(item.id, { status: isDone ? "open" : "done" });
             cachedDoneItems = null;
             deadlinesCache.doneItems = null;
-            await loadData();
+            const reduced = prefersReducedMotion();
+            if (!reduced) {
+              rowWrap.classList.add("is-collapsed");
+              await new Promise((r) => setTimeout(r, 200));
+            }
+            await loadData({ background: true });
           } catch (err) {
+            toggleBtn.disabled = false;
             showBanner(err.detail || "Could not update status.", true);
           }
         },
@@ -266,72 +298,72 @@ export function renderDeadlinesScreen({
     const isConfirmingDelete = confirmDeleteId === item.id;
     const desktopActions = isConfirmingDelete
       ? el(
-          "div",
-          { className: "row-desktop-actions delete-confirm-inline" },
-          el("span", { className: "delete-confirm-text" }, "Delete this deadline?"),
-          el(
-            "button",
-            {
-              type: "button",
-              className: "btn-micro btn-micro-red",
-              onClick: async (e) => {
-                e.stopPropagation();
-                try {
-                  await deleteDeadline(item.id);
-                  confirmDeleteId = null;
-                  cachedDoneItems = null;
-                  deadlinesCache.doneItems = null;
-                  await loadData();
-                } catch (err) {
-                  showBanner(err.detail || "Could not delete deadline.", true);
-                }
-              },
-            },
-            "Delete"
-          ),
-          el(
-            "button",
-            {
-              type: "button",
-              className: "btn-micro",
-              onClick: (e) => {
-                e.stopPropagation();
+        "div",
+        { className: "row-desktop-actions delete-confirm-inline" },
+        el("span", { className: "delete-confirm-text" }, "Delete this deadline?"),
+        el(
+          "button",
+          {
+            type: "button",
+            className: "btn-micro btn-micro-red",
+            onClick: async (e) => {
+              e.stopPropagation();
+              try {
+                await deleteDeadline(item.id);
                 confirmDeleteId = null;
-                renderListFromCache();
-              },
+                cachedDoneItems = null;
+                deadlinesCache.doneItems = null;
+                await loadData();
+              } catch (err) {
+                showBanner(err.detail || "Could not delete deadline.", true);
+              }
             },
-            "Keep"
-          )
+          },
+          "Delete"
+        ),
+        el(
+          "button",
+          {
+            type: "button",
+            className: "btn-micro",
+            onClick: (e) => {
+              e.stopPropagation();
+              confirmDeleteId = null;
+              renderListFromCache();
+            },
+          },
+          "Keep"
         )
+      )
       : el(
-          "div",
-          { className: "row-desktop-actions" },
-          el(
-            "button",
-            {
-              type: "button",
-              className: "btn-micro btn-micro-edit",
-              onClick: (e) => {
-                e.stopPropagation();
-                navigate(`#/edit/${item.id}`);
-              },
+        "div",
+        { className: "row-desktop-actions" },
+        el(
+          "button",
+          {
+            type: "button",
+            className: "btn-micro btn-micro-edit",
+            onClick: (e) => {
+              e.stopPropagation();
+              navigate(`#/edit/${item.id}`);
             },
-            "Edit"
-          ),
-          el(
-            "button",
-            {
-              type: "button",
-              className: "btn-micro btn-micro-delete",
-              onClick: (e) => {
-                e.stopPropagation();
-                confirmDeleteId = item.id;
-                renderListFromCache();
-              },
+          },
+          "Edit"
+        ),
+        el(
+          "button",
+          {
+            type: "button",
+            className: "btn-micro btn-micro-delete",
+            onClick: (e) => {
+              e.stopPropagation();
+              confirmDeleteId = item.id;
+              renderListFromCache();
             },
-            "Delete"
-          )
-        );
+          },
+          "Delete"
+        )
+      );
 
     const card = el(
       "div",
@@ -361,13 +393,11 @@ export function renderDeadlinesScreen({
           el("span", { className: "cat-pill" }, formatCategoryLabel(item.category)),
           item.priority === "high" ? el("span", { className: "high-pill" }, "High") : null,
           item.notes ? el("span", { className: "notes-inline" }, item.notes) : null
-        ),
-        el("div", { className: "row-mobile-time" }, dueTimeText)
+        )
       ),
       el(
         "div",
         { className: "row-right" },
-        el("div", { className: "row-due-time tabular" }, dueTimeText),
         relNode,
         desktopActions
       ),
@@ -379,128 +409,98 @@ export function renderDeadlinesScreen({
       const mobileActions =
         confirmDeleteId === item.id
           ? el(
-              "div",
-              { className: "mobile-row-actions mobile-row-actions-bar" },
-              el("span", { className: "delete-confirm-text" }, "Delete this deadline?"),
-              el(
-                "button",
-                {
-                  type: "button",
-                  className: "btn-pill btn-danger",
-                  onClick: async () => {
-                    try {
-                      await deleteDeadline(item.id);
-                      confirmDeleteId = null;
-                      mobileMenuId = null;
-                      cachedDoneItems = null;
-                      deadlinesCache.doneItems = null;
-                      await loadData();
-                    } catch (err) {
-                      showBanner(err.detail || "Could not delete deadline.", true);
-                    }
-                  },
-                },
-                "Delete"
-              ),
-              el(
-                "button",
-                {
-                  type: "button",
-                  className: "btn-pill btn-outline-line",
-                  onClick: () => {
+            "div",
+            { className: "mobile-row-actions mobile-row-actions-bar" },
+            el("span", { className: "delete-confirm-text" }, "Delete this deadline?"),
+            el(
+              "button",
+              {
+                type: "button",
+                className: "btn-pill btn-danger",
+                onClick: async () => {
+                  try {
+                    await deleteDeadline(item.id);
                     confirmDeleteId = null;
-                    renderListFromCache();
-                  },
-                },
-                "Keep"
-              )
-            )
-          : el(
-              "div",
-              { className: "mobile-row-actions mobile-row-actions-bar" },
-              el(
-                "button",
-                {
-                  type: "button",
-                  className: "btn-pill btn-teal",
-                  onClick: async () => {
-                    await updateDeadline(item.id, { status: isDone ? "open" : "done" });
                     mobileMenuId = null;
                     cachedDoneItems = null;
                     deadlinesCache.doneItems = null;
                     await loadData();
-                  },
+                  } catch (err) {
+                    showBanner(err.detail || "Could not delete deadline.", true);
+                  }
                 },
-                isDone ? "Mark open" : "Mark done"
-              ),
-              el(
-                "button",
-                {
-                  type: "button",
-                  className: "btn-pill btn-outline-blue",
-                  onClick: () => {
-                    mobileMenuId = null;
-                    navigate(`#/edit/${item.id}`);
-                  },
+              },
+              "Delete"
+            ),
+            el(
+              "button",
+              {
+                type: "button",
+                className: "btn-pill btn-outline-line",
+                onClick: () => {
+                  confirmDeleteId = null;
+                  renderListFromCache();
                 },
-                "Edit"
-              ),
-              el(
-                "button",
-                {
-                  type: "button",
-                  className: "btn-pill btn-outline-red",
-                  onClick: () => {
-                    confirmDeleteId = item.id;
-                    renderListFromCache();
-                  },
+              },
+              "Keep"
+            )
+          )
+          : el(
+            "div",
+            { className: "mobile-row-actions mobile-row-actions-bar" },
+            el(
+              "button",
+              {
+                type: "button",
+                className: "btn-pill btn-teal",
+                onClick: async () => {
+                  await updateDeadline(item.id, { status: isDone ? "open" : "done" });
+                  mobileMenuId = null;
+                  cachedDoneItems = null;
+                  deadlinesCache.doneItems = null;
+                  await loadData();
                 },
-                "Delete"
-              )
-            );
-      return el("div", { className: "flex-col-gap-6" }, card, mobileActions);
+              },
+              isDone ? "Mark open" : "Mark done"
+            ),
+            el(
+              "button",
+              {
+                type: "button",
+                className: "btn-pill btn-outline-blue",
+                onClick: () => {
+                  mobileMenuId = null;
+                  navigate(`#/edit/${item.id}`);
+                },
+              },
+              "Edit"
+            ),
+            el(
+              "button",
+              {
+                type: "button",
+                className: "btn-pill btn-outline-red",
+                onClick: () => {
+                  confirmDeleteId = item.id;
+                  renderListFromCache();
+                },
+              },
+              "Delete"
+            )
+          );
+      rowInner.appendChild(el("div", { className: "flex-col-gap-6" }, card, mobileActions));
+      rowWrap.appendChild(rowInner);
+      return rowWrap;
     }
 
-    return card;
+    rowInner.appendChild(card);
+    rowWrap.appendChild(rowInner);
+    return rowWrap;
   }
 
-  function renderRail(allOpenFlat, groupedCounts) {
+  function renderRail(allOpenFlat) {
     clearCountdown();
     railSlot.textContent = "";
-
-    const todayItems = groupedCounts ? groupedCounts.today : [];
-    const overdueItems = groupedCounts ? groupedCounts.overdue : [];
-
-    const todayTimerEl = el(
-      "div",
-      { className: "next-due-timer tabular" },
-      String(todayItems.length)
-    );
-
-    const overdueTimerEl = el(
-      "div",
-      { className: "next-due-timer tabular" },
-      String(overdueItems.length)
-    );
-
-    railSlot.appendChild(
-      el(
-        "div",
-        { className: "next-due-card" },
-        el(
-          "div",
-          { className: "next-due-part" },
-          el("div", { className: "next-due-label" }, "Due today"),
-          todayTimerEl
-        ),
-        el(
-          "div",
-          { className: "next-due-part next-due-part-overdue" },
-          el("div", { className: "next-due-label" }, "Overdue"),
-          overdueTimerEl
-        )
-      )
-    );
 
     const doFirstCard = el("div", { className: "do-first-card" });
     doFirstCard.appendChild(createConcentricCircles("tr", 180));
@@ -525,12 +525,7 @@ export function renderDeadlinesScreen({
       el(
         "div",
         { className: "do-first-head" },
-        el(
-          "div",
-          { className: "do-first-head-left" },
-          el("span", { className: "do-first-eyebrow" }, "Do first"),
-          el("span", { className: "do-first-caption" }, "AI suggestion")
-        ),
+        el("span", { className: "do-first-eyebrow" }, "Do first"),
         retryBtn
       )
     );
@@ -597,6 +592,9 @@ export function renderDeadlinesScreen({
         });
         bodySlot.appendChild(ol);
       }
+      bodySlot.appendChild(
+        el("div", { className: "do-first-foot" }, "Written by AI from titles and dates only.")
+      );
     }
 
     if (cachedSummary) {
@@ -612,15 +610,17 @@ export function renderDeadlinesScreen({
         "Get my priorities"
       );
       bodySlot.appendChild(getBtn);
+      const remaining = Math.max(0, (usage ? usage.limit : 30) - (usage ? usage.used : 0));
       bodySlot.appendChild(
-        el("div", { className: "do-first-foot" }, "Uses 1 of your daily AI requests.")
+        el(
+          "div",
+          { className: "do-first-foot" },
+          `This uses 1 AI request. You have ${remaining} left.`
+        )
       );
     }
 
     inner.appendChild(bodySlot);
-    inner.appendChild(
-      el("div", { className: "do-first-foot" }, "Written by AI from titles and dates only.")
-    );
     doFirstCard.appendChild(inner);
     railSlot.appendChild(doFirstCard);
 
@@ -651,8 +651,105 @@ export function renderDeadlinesScreen({
     railSlot.appendChild(exportBtn);
   }
 
+  function buildCompletedSectionNode() {
+    const filterByCat = (items) =>
+      activeCategory ? items.filter((d) => d.category === activeCategory) : items;
+    const doneItems = filterByCat(cachedDoneItems || []);
+    const compSec = el("div", { className: "group-section" });
+    compSec.appendChild(
+      el(
+        "div",
+        { className: "group-heading-row" },
+        el("span", { className: "group-heading-label" }, "Completed"),
+        el("span", { className: "badge-circle badge-teal tabular" }, String(doneItems.length)),
+        el("div", { className: "group-rule" })
+      )
+    );
+    if (doneItems.length === 0) {
+      compSec.appendChild(
+        el(
+          "div",
+          { className: "surface-card" },
+          el("div", { className: "card-title-16" }, "Nothing completed yet")
+        )
+      );
+    } else {
+      for (const item of doneItems) {
+        compSec.appendChild(buildDeadlineCard(item, "done"));
+      }
+    }
+    return compSec;
+  }
+
+  function syncCompletedSection({ animate = false } = {}) {
+    if (completedRemoveTimer) {
+      clearTimeout(completedRemoveTimer);
+      completedRemoveTimer = null;
+    }
+    const reduced = prefersReducedMotion();
+
+    if (showCompleted) {
+      if (cachedDoneItems === null) return;
+      const emptyCard = listSlot.querySelector(".empty-teal-card");
+      if (emptyCard) emptyCard.remove();
+
+      const compSec = buildCompletedSectionNode();
+      if (!completedWrapEl || !completedWrapEl.parentNode) {
+        const useAnim = animate && !reduced;
+        completedWrapEl = el(
+          "div",
+          { className: useAnim ? "completed-anim is-collapsed" : "completed-anim" },
+          el("div", { className: "completed-anim-inner" }, compSec)
+        );
+        listSlot.appendChild(completedWrapEl);
+        if (useAnim) {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              if (completedWrapEl) completedWrapEl.classList.remove("is-collapsed");
+            });
+          });
+        }
+      } else {
+        const inner = completedWrapEl.firstElementChild;
+        if (inner) {
+          inner.textContent = "";
+          inner.appendChild(compSec);
+        }
+        completedWrapEl.classList.remove("is-collapsed");
+      }
+      return;
+    }
+
+    if (completedWrapEl) {
+      const target = completedWrapEl;
+      if (animate && !reduced) {
+        target.classList.add("is-collapsed");
+        completedRemoveTimer = setTimeout(() => {
+          completedRemoveTimer = null;
+          if (target.parentNode) target.remove();
+          if (completedWrapEl === target) completedWrapEl = null;
+          if (listSlot.children.length === 0) {
+            renderListFromCache();
+          }
+        }, 200);
+      } else {
+        target.remove();
+        completedWrapEl = null;
+        if (listSlot.children.length === 0) {
+          renderListFromCache();
+        }
+      }
+    }
+  }
+
   function renderListFromCache() {
     if (!cachedGroupedOpen) return;
+
+    if (completedRemoveTimer) {
+      clearTimeout(completedRemoveTimer);
+      completedRemoveTimer = null;
+    }
+    completedWrapEl = null;
 
     const filterByCat = (items) =>
       activeCategory ? items.filter((d) => d.category === activeCategory) : items;
@@ -710,32 +807,8 @@ export function renderDeadlinesScreen({
       listSlot.appendChild(secEl);
     }
 
-    if (showCompleted) {
-      const doneItems = filterByCat(cachedDoneItems || []);
-      const compSec = el("div", { className: "group-section" });
-      compSec.appendChild(
-        el(
-          "div",
-          { className: "group-heading-row" },
-          el("span", { className: "group-heading-label" }, "Completed"),
-          el("span", { className: "badge-circle badge-teal tabular" }, String(doneItems.length)),
-          el("div", { className: "group-rule" })
-        )
-      );
-      if (doneItems.length === 0) {
-        compSec.appendChild(
-          el(
-            "div",
-            { className: "surface-card" },
-            el("div", { className: "card-title-16" }, "Nothing completed yet")
-          )
-        );
-      } else {
-        for (const item of doneItems) {
-          compSec.appendChild(buildDeadlineCard(item, "done"));
-        }
-      }
-      listSlot.appendChild(compSec);
+    if (showCompleted && cachedDoneItems !== null) {
+      syncCompletedSection({ animate: false });
     }
 
     requestAnimationFrame(() => {
@@ -745,7 +818,6 @@ export function renderDeadlinesScreen({
 
   function buildRailSkeleton() {
     return [
-      el("div", { className: "rail-skel-card", "aria-hidden": "true" }),
       el("div", { className: "rail-skel-do-first", "aria-hidden": "true" }),
       el("div", { className: "rail-skel-btn", "aria-hidden": "true" }),
     ];
@@ -777,17 +849,17 @@ export function renderDeadlinesScreen({
 
     if (updateSidebarBadges) {
       updateSidebarBadges({
+        open: allOpenFlat.length,
         today: allOpen.today.length,
         overdue: allOpen.overdue.length,
       });
     }
     renderFilters(counts);
-    renderRail(allOpenFlat, allOpen);
+    renderRail(allOpenFlat);
     renderListFromCache();
   }
 
   async function fetchDoneItems() {
-    listSlot.classList.add("is-updating");
     try {
       const groupedDone = await listDeadlines({ status: "done" });
       cachedDoneItems = groupedDone.done || [];
@@ -795,12 +867,12 @@ export function renderDeadlinesScreen({
       if (cacheDeadlines && cachedDoneItems.length > 0) {
         cacheDeadlines(cachedDoneItems);
       }
-      renderListFromCache();
+      if (showCompleted) {
+        syncCompletedSection({ animate: true });
+      }
     } catch (err) {
       if (err.status === 401) return;
       showBanner(err.detail || "Could not load completed deadlines.", true);
-    } finally {
-      listSlot.classList.remove("is-updating");
     }
   }
 
@@ -871,7 +943,7 @@ export function renderDeadlinesScreen({
   container.appendChild(bannerSlot);
   container.appendChild(filtersRow);
   container.appendChild(mobileControlsRow);
-  container.appendChild(el("div", { className: "content-grid" }, listSlot, railSlot));
+  container.appendChild(el("div", { className: "content-grid deadlines-grid" }, listSlot, railSlot));
 
   if (cachedGroupedOpen) {
     paintFromCache();

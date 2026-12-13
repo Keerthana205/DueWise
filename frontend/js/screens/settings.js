@@ -1,5 +1,5 @@
 import { clearToken, deleteAccount } from "../api.js";
-import { el } from "../format.js";
+import { createSignOutIcon, el } from "../format.js";
 
 export function renderSettingsScreen({ user, usage, onSignedOut, navigate }) {
   let confirmingDelete = false;
@@ -129,9 +129,22 @@ export function renderSettingsScreen({ user, usage, onSignedOut, navigate }) {
               navigate("#/signin");
             },
           },
+          createSignOutIcon(),
           "Sign out"
         )
       ),
+      el(
+        "div",
+        { className: "surface-card" },
+        el("h2", { className: "card-title-18" }, "Legal"),
+        el(
+          "div",
+          { className: "settings-legal-links" },
+          el("a", { href: "#/legal#privacy", className: "settings-legal-link" }, "Privacy Policy"),
+          el("a", { href: "#/legal#terms", className: "settings-legal-link" }, "Terms of Use")
+        )
+      ),
+      el("hr", { className: "settings-divider" }),
       el(
         "div",
         { className: "error-card" },

@@ -12,8 +12,8 @@ Flat, calm, high-contrast teal, warm amber and off-white surfaces. No drop shado
 | --- | --- | --- |
 | bg | `#E7ECE8` | page background |
 | surface | `#F3F5F2` | cards, inputs, rows |
-| teal | `#0F4C4F` | sidebar, hero panels, headings, primary buttons |
-| amber | `#F2B84C` | accent: Track word, plus circle, today date chip, countdown card, Save button, active filter count, usage fill, `"High"` priority border |
+| teal | `#1E3A32` | sidebar, hero panels, headings, primary buttons |
+| amber | `#B7D98B` | accent: Track word, plus circle, today date chip, countdown card, Save button, active filter count, usage fill, `"High"` priority border |
 | red | `#A63A2B` | overdue items, errors, and low-confidence cards only |
 | red-tint | `#F6E8E5` | low-confidence note and delete-confirmation background |
 | ink | `#14252B` | main text |
@@ -24,7 +24,7 @@ Flat, calm, high-contrast teal, warm amber and off-white surfaces. No drop shado
 | skeleton | `#D3D9D5` | loading bars |
 | on-teal | `#F3F5F2` | primary text on teal (78% opacity for secondary text) |
 
-Font: Self-hosted variable `Hanken Grotesk` (`frontend/fonts/hanken-grotesk-var.woff2`, SIL OFL), declared with `font-weight: 100 900`. Use `font-variant-numeric: tabular-nums` on dates, times, counts and countdowns. Minimum font size is `12px` everywhere; row meta and right-rail text are at least `13px`.
+Font: Self-hosted variable `Switzer` (`frontend/fonts/Switzer-Variable.woff2`, ITF Free Font License `frontend/fonts/FFL.txt`), declared with `font-weight: 100 900`. Use `font-variant-numeric: tabular-nums` on dates, times, counts and countdowns. Minimum font size is `12px` everywhere; row meta and right-rail text are at least `13px`.
 
 - **Page title (`h1`)**: 58px desktop, 44px mobile, weight 800, letter-spacing `-0.03em`, colour `teal`.
 - **Body**: 15px, line-height 1.45.

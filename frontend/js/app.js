@@ -6,9 +6,17 @@ import {
   setUnauthorizedHandler,
 } from "./api.js";
 import {
+  clearAllDrafts,
+  createEmptyDrafts,
+  hasUnsavedContent,
+} from "./drafts.js";
+import {
+  APP_TIMEZONE,
   createConcentricCircles,
   createLogo,
   createPlusCircle,
+  createSettingsIcon,
+  createSignOutIcon,
   el,
   getDisplayName,
   getInitials,
@@ -25,14 +33,26 @@ const root = document.getElementById("app");
 const state = {
   user: null,
   usage: { used: 0, limit: 30 },
-  counts: { today: 0, overdue: 0 },
+  counts: { open: 0, today: 0, overdue: 0 },
   reviewItems: [],
   deadlinesById: new Map(),
   banner: null,
   cleanup: null,
   shell: null,
   deadlinesCache: { groupedOpen: null, doneItems: null },
+  drafts: createEmptyDrafts(),
 };
+
+function todayIsoKolkata() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: APP_TIMEZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+  return `${map.year}-${map.month}-${map.day}`;
+}
 
 const ROUTE_TITLES = {
   "#/signin": "Sign in - DueWise",
@@ -55,11 +75,13 @@ function navigate(hash) {
 
 setUnauthorizedHandler(() => {
   state.user = null;
-  state.counts = { today: 0, overdue: 0 };
+  state.counts = { open: 0, today: 0, overdue: 0 };
   state.reviewItems = [];
   state.deadlinesById.clear();
   state.shell = null;
   state.deadlinesCache = { groupedOpen: null, doneItems: null };
+  clearAllDrafts(state.drafts);
+  closeActiveToast();
   navigate("#/signin");
 });
 
@@ -96,17 +118,19 @@ async function refreshUsage() {
   }
 }
 
-function updateSidebarBadges({ today = 0, overdue = 0 }) {
-  state.counts = { today, overdue };
+function updateSidebarBadges({ open = 0, today = 0, overdue = 0 }) {
+  state.counts = { open, today, overdue };
   const overdueEl = document.getElementById("nav-badge-overdue");
   const todayEl = document.getElementById("nav-badge-today");
   if (overdueEl) {
     overdueEl.textContent = String(overdue);
     overdueEl.hidden = overdue <= 0;
+    overdueEl.setAttribute("aria-label", `${overdue} overdue`);
   }
   if (todayEl) {
     todayEl.textContent = String(today);
     todayEl.hidden = today <= 0;
+    todayEl.setAttribute("aria-label", `${today} due today`);
   }
 }
 
@@ -119,6 +143,152 @@ function setNavItemActive(link, isActive) {
   }
 }
 
+function performSignOut() {
+  clearToken();
+  state.user = null;
+  state.counts = { open: 0, today: 0, overdue: 0 };
+  state.reviewItems = [];
+  state.deadlinesById.clear();
+  state.shell = null;
+  state.deadlinesCache = { groupedOpen: null, doneItems: null };
+  clearAllDrafts(state.drafts);
+  closeActiveToast();
+}
+
+let activeToast = null;
+
+function closeActiveToast({ immediate = false, runOnClose = true } = {}) {
+  if (!activeToast) return;
+  const current = activeToast;
+  activeToast = null;
+  if (current.timer) clearTimeout(current.timer);
+  document.removeEventListener("keydown", current.onKeyDown);
+  if (runOnClose && current.onClose) current.onClose();
+
+  if (immediate || current.reduced) {
+    if (current.card.parentNode) current.card.remove();
+    return;
+  }
+
+  current.card.classList.add("is-leaving");
+  setTimeout(() => {
+    if (current.card.parentNode) current.card.remove();
+  }, 200);
+}
+
+export function showToast(message, { actionLabel, onAction, duration, onClose } = {}) {
+  closeActiveToast({ immediate: true });
+  let region = document.getElementById("toast-region");
+  if (!region) {
+    region = el("div", {
+      id: "toast-region",
+      className: "toast-region",
+      role: "status",
+      "aria-live": "polite",
+    });
+    document.body.appendChild(region);
+  }
+
+  const reduced =
+    typeof window !== "undefined" &&
+    window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const hasAction = Boolean(actionLabel && typeof onAction === "function");
+  const totalMs = typeof duration === "number" ? duration : hasAction ? 6000 : 4000;
+
+  const cardClass = [
+    "toast-card",
+    hasAction ? "has-action" : "",
+    reduced ? "" : "is-entering",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const card = el("div", { className: cardClass });
+  card.appendChild(el("span", { className: "toast-msg" }, String(message || "")));
+
+  const controls = el("div", { className: "toast-controls" });
+  if (hasAction) {
+    controls.appendChild(
+      el(
+        "button",
+        {
+          type: "button",
+          className: "toast-action",
+          onClick: () => {
+            const fn = onAction;
+            closeActiveToast({ immediate: true, runOnClose: false });
+            fn();
+          },
+        },
+        actionLabel
+      )
+    );
+  }
+  controls.appendChild(
+    el(
+      "button",
+      {
+        type: "button",
+        className: "toast-close",
+        "aria-label": "Close notification",
+        onClick: () => closeActiveToast(),
+      },
+      "x"
+    )
+  );
+  card.appendChild(controls);
+  card.appendChild(el("div", { className: "toast-progress", "aria-hidden": "true" }));
+
+  const toastState = {
+    card,
+    reduced,
+    timer: null,
+    remaining: totalMs,
+    startedAt: 0,
+    onClose,
+    onKeyDown: (e) => {
+      if (e.key === "Escape") {
+        closeActiveToast();
+      }
+    },
+  };
+
+  function startTimer() {
+    if (toastState.timer || toastState.remaining <= 0) return;
+    toastState.startedAt = Date.now();
+    toastState.timer = setTimeout(() => {
+      closeActiveToast();
+    }, toastState.remaining);
+  }
+
+  function pauseTimer() {
+    if (!toastState.timer) return;
+    clearTimeout(toastState.timer);
+    toastState.timer = null;
+    toastState.remaining = Math.max(0, toastState.remaining - (Date.now() - toastState.startedAt));
+  }
+
+  card.addEventListener("mouseenter", pauseTimer);
+  card.addEventListener("mouseleave", startTimer);
+  card.addEventListener("focusin", pauseTimer);
+  card.addEventListener("focusout", startTimer);
+  document.addEventListener("keydown", toastState.onKeyDown);
+
+  region.appendChild(card);
+  activeToast = toastState;
+
+  if (!reduced) {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        card.classList.remove("is-entering");
+      });
+    });
+  }
+
+  startTimer();
+}
+
 function buildMobileTop(route, email) {
   if (route === "#/add") {
     return el(
@@ -128,7 +298,12 @@ function buildMobileTop(route, email) {
       createLogo("dark", 20)
     );
   }
-  if (route === "#/review" || route === "#/manual" || route.startsWith("#/edit/")) {
+  if (
+    route === "#/review" ||
+    route === "#/manual" ||
+    route === "#/settings" ||
+    route.startsWith("#/edit/")
+  ) {
     const backTarget = route === "#/review" ? "#/add" : "#/deadlines";
     return el(
       "header",
@@ -146,7 +321,7 @@ function buildMobileTop(route, email) {
       {
         href: "#/settings",
         className: "initials-circle",
-        "aria-label": email ? `Account settings for ${email}` : "Account settings",
+        "aria-label": "Settings",
       },
       getInitials(email)
     )
@@ -180,6 +355,7 @@ function ensureAppShell() {
       id: "nav-badge-overdue",
       className: "badge-circle badge-red tabular",
       hidden: state.counts.overdue <= 0,
+      "aria-label": `${state.counts.overdue} overdue`,
     },
     String(state.counts.overdue)
   );
@@ -189,6 +365,7 @@ function ensureAppShell() {
       id: "nav-badge-today",
       className: "badge-circle badge-amber tabular",
       hidden: state.counts.today <= 0,
+      "aria-label": `${state.counts.today} due today`,
     },
     String(state.counts.today)
   );
@@ -244,26 +421,29 @@ function ensureAppShell() {
       ),
       el(
         "div",
-        { className: "user-btn" },
-        el(
-          "a",
-          {
-            href: "#/settings",
-            className: "initials-circle",
-            "aria-label": email ? `Account settings for ${email}` : "Account settings",
-          },
-          getInitials(email)
-        ),
+        { className: "user-btn", role: "group", "aria-label": "Account settings" },
+        el("span", { className: "initials-circle", "aria-hidden": "true" }, getInitials(email)),
         el(
           "div",
           { className: "user-meta" },
-          el("a", { href: "#/settings", className: "user-name" }, getDisplayName(email)),
+          el("span", { className: "user-name" }, getDisplayName(email)),
           el(
             "div",
             { className: "user-sub-links" },
-            el("a", { href: "#/legal#privacy" }, "Privacy"),
-            " · ",
-            el("a", { href: "#/legal#terms" }, "Terms")
+            el("a", { href: "#/settings" }, createSettingsIcon(), "Settings"),
+            el(
+              "button",
+              {
+                type: "button",
+                className: "user-signout-link",
+                onClick: () => {
+                  performSignOut();
+                  navigate("#/signin");
+                },
+              },
+              createSignOutIcon(),
+              "Sign out"
+            )
           )
         )
       )
@@ -386,6 +566,7 @@ async function renderRoute() {
     const result = renderDeadlinesScreen({
       navigate,
       refreshUsage,
+      usage: state.usage,
       updateSidebarBadges,
       deadlinesCache: state.deadlinesCache,
       cacheDeadlines: (items) => {
@@ -403,8 +584,13 @@ async function renderRoute() {
     state.cleanup = result.cleanup;
   } else if (normalizedRoute === "#/add") {
     screenNode = renderAddTextScreen({
+      draftText: state.drafts.addText,
+      setDraftText: (val) => {
+        state.drafts.addText = val;
+      },
       setReviewItems: (items) => {
         state.reviewItems = items;
+        state.drafts.reviewEdits = items.length ? items : null;
       },
       refreshUsage,
       usage: state.usage,
@@ -415,10 +601,15 @@ async function renderRoute() {
       reviewItems: state.reviewItems,
       setReviewItems: (items) => {
         state.reviewItems = items;
+        state.drafts.reviewEdits = items.length ? items : null;
+      },
+      clearAddTextDraft: () => {
+        state.drafts.addText = "";
       },
       setBanner: (text, isError = false) => {
         state.banner = { text, isError };
       },
+      showToast,
       navigate,
     });
   } else if (normalizedRoute === "#/manual") {
@@ -427,9 +618,14 @@ async function renderRoute() {
       setReviewItems: (items) => {
         state.reviewItems = items;
       },
+      manualDrafts: state.drafts.manual,
+      setManualDrafts: (items) => {
+        state.drafts.manual = items;
+      },
       setBanner: (text, isError = false) => {
         state.banner = { text, isError };
       },
+      showToast,
       navigate,
     });
   } else if (isEditRoute) {
@@ -440,21 +636,14 @@ async function renderRoute() {
       setBanner: (text, isError = false) => {
         state.banner = { text, isError };
       },
+      showToast,
       navigate,
     });
   } else if (normalizedRoute === "#/settings") {
     screenNode = renderSettingsScreen({
       user: state.user,
       usage: state.usage,
-      onSignedOut: () => {
-        clearToken();
-        state.user = null;
-        state.counts = { today: 0, overdue: 0 };
-        state.reviewItems = [];
-        state.deadlinesById.clear();
-        state.shell = null;
-        state.deadlinesCache = { groupedOpen: null, doneItems: null };
-      },
+      onSignedOut: performSignOut,
       navigate,
     });
   }
@@ -462,6 +651,13 @@ async function renderRoute() {
   mountShellRoute(normalizedRoute, screenNode);
   window.scrollTo(0, 0);
 }
+
+window.addEventListener("beforeunload", (e) => {
+  if (hasUnsavedContent(state.drafts, state.reviewItems, todayIsoKolkata())) {
+    e.preventDefault();
+    e.returnValue = "";
+  }
+});
 
 window.addEventListener("hashchange", renderRoute);
 renderRoute();

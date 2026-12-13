@@ -155,6 +155,14 @@ export function formatNextDueStatus(item, nowDate = new Date()) {
   return formatCountdown(item.due_at, nowDate);
 }
 
+export function formatSaveCountLabel(count) {
+  return `${count === 1 ? "deadline" : "deadlines"} to save`;
+}
+
+export function formatSaveButtonLabel(count) {
+  return `Save ${count} ${count === 1 ? "deadline" : "deadlines"}`;
+}
+
 export function formatSaveBannerText(sentCount, createdCount) {
   if (createdCount === 0) {
     return `Nothing new to save. All ${sentCount} already existed.`;
@@ -200,13 +208,9 @@ export function toKolkataTimeInput(dueAtIso, allDay) {
 }
 
 export function getInitials(email) {
-  if (!email) return "DW";
-  const local = email.split("@")[0] || "";
-  const parts = local.split(/[._-]+/).filter(Boolean);
-  if (parts.length >= 2) {
-    return (parts[0][0] + parts[1][0]).toUpperCase();
-  }
-  return local.slice(0, 2).toUpperCase() || "DW";
+  if (!email) return "D";
+  const local = (email.split("@")[0] || "").trim();
+  return local ? local[0].toUpperCase() : "D";
 }
 
 export function getDisplayName(email) {
@@ -255,7 +259,7 @@ function svgEl(tag, attrs = {}) {
 }
 
 export function createLogo(variant = "dark", size = 22) {
-  const strokeColor = variant === "dark" ? "#F3F5F2" : "#0F4C4F";
+  const strokeColor = variant === "dark" ? "#F3F5F2" : "#1E3A32";
   const svg = svgEl("svg", {
     width: size,
     height: size,
@@ -275,7 +279,7 @@ export function createLogo(variant = "dark", size = 22) {
   svg.appendChild(
     svgEl("path", {
       d: "M11 11 V1.5 A9.5 9.5 0 0 1 20.5 11 Z",
-      fill: "#F2B84C",
+      fill: "#B7D98B",
     })
   );
   return el(
@@ -364,10 +368,10 @@ export function createRingStat({ value, total, label, color, redValue = false })
 }
 
 export function createCombinedStatsRing({ openCount, overdueCount, todayCount }) {
-  const size = 72;
+  const size = 116;
   const center = size / 2;
-  const r = 29;
-  const strokeWidth = 6.5;
+  const r = 46;
+  const strokeWidth = 9;
   const circ = 2 * Math.PI * r;
   const upcomingCount = Math.max(0, openCount - overdueCount - todayCount);
 
@@ -392,10 +396,10 @@ export function createCombinedStatsRing({ openCount, overdueCount, todayCount })
   } else {
     const segments = [
       { count: overdueCount, color: "#A63A2B" },
-      { count: todayCount, color: "#F2B84C" },
-      { count: upcomingCount, color: "#0F4C4F" },
+      { count: todayCount, color: "#B7D98B" },
+      { count: upcomingCount, color: "#1E3A32" },
     ].filter((seg) => seg.count > 0);
-    const gap = segments.length > 1 ? 2.5 : 0;
+    const gap = segments.length > 1 ? 3 : 0;
     let offset = 0;
     for (const seg of segments) {
       const rawLen = (seg.count / openCount) * circ;
@@ -422,20 +426,17 @@ export function createCombinedStatsRing({ openCount, overdueCount, todayCount })
     { className: "combined-ring-stat" },
     el(
       "div",
-      { className: "combined-ring-wrap" },
+      {
+        className: "combined-ring-wrap",
+        role: "img",
+        "aria-label": `${openCount} open: ${overdueCount} overdue, ${todayCount} due today, ${upcomingCount} later`,
+      },
       svg,
-      el("span", { className: "combined-ring-num tabular" }, String(openCount))
+      el("span", { className: "combined-ring-num tabular", "aria-hidden": "true" }, String(openCount))
     ),
     el(
       "div",
       { className: "combined-ring-legend" },
-      el(
-        "span",
-        { className: "legend-item" },
-        el("span", { className: "legend-dot legend-dot-teal" }),
-        el("span", { className: "legend-count tabular" }, String(openCount)),
-        el("span", { className: "legend-text" }, "Open")
-      ),
       el(
         "span",
         { className: "legend-item" },
@@ -448,7 +449,14 @@ export function createCombinedStatsRing({ openCount, overdueCount, todayCount })
         { className: "legend-item" },
         el("span", { className: "legend-dot legend-dot-amber" }),
         el("span", { className: "legend-count tabular" }, String(todayCount)),
-        el("span", { className: "legend-text" }, "Due today")
+        el("span", { className: "legend-text" }, "Today")
+      ),
+      el(
+        "span",
+        { className: "legend-item" },
+        el("span", { className: "legend-dot legend-dot-teal" }),
+        el("span", { className: "legend-count tabular" }, String(upcomingCount)),
+        el("span", { className: "legend-text" }, "Later")
       )
     )
   );
@@ -549,6 +557,123 @@ export function createRefreshIcon() {
       fill: "none",
       stroke: "currentColor",
       "stroke-width": "1.7",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+    })
+  );
+  return svg;
+}
+
+export function createDueTodayCircleIcon() {
+  const svg = svgEl("svg", {
+    width: 28,
+    height: 28,
+    viewBox: "0 0 28 28",
+    "aria-hidden": "true",
+  });
+  svg.appendChild(
+    svgEl("circle", {
+      cx: 14,
+      cy: 14,
+      r: 12.25,
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "1.5",
+    })
+  );
+  svg.appendChild(
+    svgEl("path", {
+      d: "M14 9.5 V14 L17 15.8",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "1.6",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+    })
+  );
+  return svg;
+}
+
+export function createOverdueCircleIcon() {
+  const svg = svgEl("svg", {
+    width: 28,
+    height: 28,
+    viewBox: "0 0 28 28",
+    "aria-hidden": "true",
+  });
+  svg.appendChild(
+    svgEl("circle", {
+      cx: 14,
+      cy: 14,
+      r: 12.25,
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "1.5",
+    })
+  );
+  svg.appendChild(
+    svgEl("path", {
+      d: "M14 8.5 V15",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "1.8",
+      "stroke-linecap": "round",
+    })
+  );
+  svg.appendChild(
+    svgEl("circle", {
+      cx: 14,
+      cy: 18.4,
+      r: 1.05,
+      fill: "currentColor",
+    })
+  );
+  return svg;
+}
+
+export function createSettingsIcon() {
+  const svg = svgEl("svg", {
+    width: 13,
+    height: 13,
+    viewBox: "0 0 24 24",
+    "aria-hidden": "true",
+  });
+  svg.appendChild(
+    svgEl("circle", {
+      cx: 12,
+      cy: 12,
+      r: 3,
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "2",
+    })
+  );
+  svg.appendChild(
+    svgEl("path", {
+      d: "M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "2",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+    })
+  );
+  return svg;
+}
+
+export function createSignOutIcon() {
+  const svg = svgEl("svg", {
+    width: 13,
+    height: 13,
+    viewBox: "0 0 16 16",
+    "aria-hidden": "true",
+  });
+  svg.appendChild(
+    svgEl("path", {
+      d: "M6.5 2.5 H3.5 A1 1 0 0 0 2.5 3.5 V12.5 A1 1 0 0 0 3.5 13.5 H6.5 M10.5 5 L13.5 8 L10.5 11 M5.5 8 H13.2",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "1.5",
       "stroke-linecap": "round",
       "stroke-linejoin": "round",
     })

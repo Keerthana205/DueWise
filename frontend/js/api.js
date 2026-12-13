@@ -39,7 +39,7 @@ async function fetchWithTimeout(url, options, timeoutMs) {
     if (err && err.name === "AbortError") {
       throw new ApiError(503, "The request timed out. Please try again.");
     }
-    throw new ApiError(503, "Unable to reach the server. Please try again.");
+    throw new ApiError(503, "The server isn't responding. Wait a few seconds and try again.");
   } finally {
     clearTimeout(timer);
   }

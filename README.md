@@ -79,7 +79,7 @@ node --test frontend/tests/format.test.mjs
 
 ### Font License
 
-The self-hosted Hanken Grotesk font files in `frontend/fonts/` are licensed under the SIL Open Font License 1.1 (`frontend/fonts/OFL.txt`).
+The self-hosted Switzer variable font file in `frontend/fonts/` is licensed under the ITF Free Font License (FFL) (`frontend/fonts/FFL.txt`).
 
 ## TODO
 

@@ -85,6 +85,7 @@ export function renderAuthScreen(mode, { onSignedIn, navigate }) {
       warmupBox.hidden = true;
     })
     .catch(() => {
+      if (!errorBox.hidden) return;
       warmupBox.textContent = "";
       warmupBox.appendChild(
         el(
@@ -129,6 +130,7 @@ export function renderAuthScreen(mode, { onSignedIn, navigate }) {
   );
 
   function showError(msg) {
+    warmupBox.hidden = true;
     errorBox.textContent = "";
     errorBox.appendChild(
       el("div", { className: "auth-err-title" }, isRegister ? "Could not create account" : "Could not sign in")
@@ -144,6 +146,7 @@ export function renderAuthScreen(mode, { onSignedIn, navigate }) {
       onSubmit: async (e) => {
         e.preventDefault();
         errorBox.hidden = true;
+        warmupBox.hidden = true;
         const email = emailInput.value.trim();
         const password = passwordInput.value;
 

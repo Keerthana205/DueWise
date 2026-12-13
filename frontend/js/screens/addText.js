@@ -31,48 +31,14 @@ function buildExtractSkeleton() {
   );
 }
 
-function buildRightIllustration() {
-  return el(
-    "aside",
-    { className: "add-illus-panel", "aria-hidden": "true" },
-    el(
-      "div",
-      { className: "illus-note-card" },
-      el("div", { className: "illus-line w-78" }),
-      el("div", { className: "illus-line illus-line-amber w-62" }),
-      el("div", { className: "illus-line w-88" }),
-      el("div", { className: "illus-line illus-line-amber w-70" })
-    ),
-    el(
-      "div",
-      { className: "illus-cards-stack" },
-      el(
-        "div",
-        { className: "illus-card" },
-        el("span", { className: "illus-card-circle" }),
-        el(
-          "div",
-          {},
-          el("div", { className: "illus-card-title" }, "DBMS assignment 3"),
-          el("div", { className: "illus-card-sub illus-card-sub-red" }, "Today, 5:00 pm")
-        )
-      ),
-      el(
-        "div",
-        { className: "illus-card" },
-        el("span", { className: "illus-card-circle" }),
-        el(
-          "div",
-          {},
-          el("div", { className: "illus-card-title" }, "CN internal exam"),
-          el("div", { className: "illus-card-sub" }, "Sat 12 Dec, 9:30 am")
-        )
-      )
-    )
-  );
-}
-
-export function renderAddTextScreen({ setReviewItems, refreshUsage, usage, navigate }) {
+export function renderAddTextScreen({
+  draftText = "",
+  setDraftText,
+  setReviewItems,
+  refreshUsage,
+  usage,
+  navigate,
+}) {
   const textarea = el("textarea", {
     id: "paste-text",
     className: "textarea-plain",
@@ -80,7 +46,12 @@ export function renderAddTextScreen({ setReviewItems, refreshUsage, usage, navig
     maxlength: 2000,
     placeholder: "Paste a message, email, syllabus line or receipt...",
   });
-  const charCount = el("div", { className: "tabular char-counter" }, "0 / 2,000");
+  textarea.value = draftText || "";
+  const charCount = el(
+    "div",
+    { className: "tabular char-counter" },
+    `${textarea.value.length.toLocaleString()} / 2,000`
+  );
   const stateSlot = el("div", { "aria-live": "polite" });
   const findBtn = el("button", { type: "button", className: "btn-pill btn-teal" }, "Find deadlines");
   const mobileFindBtn = el("button", { type: "button", className: "btn-pill btn-teal btn-block" }, "Find deadlines");
@@ -94,6 +65,7 @@ export function renderAddTextScreen({ setReviewItems, refreshUsage, usage, navig
   );
 
   textarea.addEventListener("input", () => {
+    if (setDraftText) setDraftText(textarea.value);
     charCount.textContent = `${textarea.value.length.toLocaleString()} / 2,000`;
   });
 
@@ -188,6 +160,18 @@ export function renderAddTextScreen({ setReviewItems, refreshUsage, usage, navig
   findBtn.addEventListener("click", runExtraction);
   mobileFindBtn.addEventListener("click", runExtraction);
 
+  const privacyCard = el(
+    "div",
+    { className: "teal-notice-card" },
+    el("div", { className: "teal-notice-title" }, el("span", { className: "amber-dot", "aria-hidden": "true" }), "Your text leaves this device"),
+    el(
+      "p",
+      { className: "teal-notice-body" },
+      "It is sent to a third-party AI provider to find deadlines, and is not stored. ",
+      el("a", { href: "#/legal#privacy", className: "teal-notice-link" }, "Privacy Policy")
+    )
+  );
+
   const primary = el(
     "section",
     { className: "content-primary" },
@@ -200,18 +184,6 @@ export function renderAddTextScreen({ setReviewItems, refreshUsage, usage, navig
     ),
     el(
       "div",
-      { className: "teal-notice-card" },
-      el("div", { className: "teal-notice-title" }, el("span", { className: "amber-dot", "aria-hidden": "true" }), "Your text leaves this device"),
-      el(
-        "p",
-        { className: "teal-notice-body" },
-        "It is sent to a third-party AI provider to find deadlines, and is not stored. ",
-        el("a", { href: "#/legal#privacy", className: "teal-notice-link" }, "Privacy Policy")
-      )
-    ),
-    mobileUsageLine,
-    el(
-      "div",
       { className: "header-actions" },
       findBtn,
       el(
@@ -221,6 +193,7 @@ export function renderAddTextScreen({ setReviewItems, refreshUsage, usage, navig
           className: "btn-pill btn-outline-line",
           onClick: () => {
             textarea.value = "";
+            if (setDraftText) setDraftText("");
             charCount.textContent = "0 / 2,000";
             stateSlot.textContent = "";
             textarea.focus();
@@ -232,11 +205,18 @@ export function renderAddTextScreen({ setReviewItems, refreshUsage, usage, navig
     stateSlot
   );
 
+  const noticeRail = el(
+    "aside",
+    { className: "add-notice-rail", "aria-label": "Privacy notice" },
+    privacyCard,
+    mobileUsageLine
+  );
+
   return el(
     "main",
     { className: "main-col" },
-    el("h1", { className: "page-title-xl" }, "Add from text"),
-    el("div", { className: "content-grid" }, primary, buildRightIllustration()),
+    el("h1", { className: "page-title-xl page-title-add" }, "Add from text"),
+    el("div", { className: "content-grid add-text-grid" }, primary, noticeRail),
     el("div", { className: "mobile-bottom-bar" }, mobileFindBtn)
   );
 }

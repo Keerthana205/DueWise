@@ -9,11 +9,20 @@ import {
   formatRelativeLabel,
   formatRowDueTime,
   formatSaveBannerText,
+  formatSaveButtonLabel,
+  formatSaveCountLabel,
   formatShortDateOnly,
+  getInitials,
   formatLongTodayKolkata,
   toKolkataDateInput,
   toKolkataTimeInput,
 } from "../js/format.js";
+import {
+  clearAllDrafts,
+  createEmptyDrafts,
+  hasUnsavedContent,
+  isManualDraftDirty,
+} from "../js/drafts.js";
 
 test("formats timed deadline in Asia/Kolkata", () => {
   const now = new Date("2026-12-10T04:30:00Z"); // Thu 10 Dec 10:00 IST
@@ -130,4 +139,60 @@ test("formats saved vs skipped banner text", () => {
     formatSaveBannerText(3, 0),
     "Nothing new to save. All 3 already existed."
   );
+});
+
+test("getInitials returns single uppercase first letter of email username", () => {
+  assert.equal(getInitials("keerthanadevan2005@gmail.com"), "K");
+  assert.equal(getInitials("alice.smith@example.com"), "A");
+  assert.equal(getInitials("  bob@example.com"), "B");
+  assert.equal(getInitials(""), "D");
+});
+
+test("formats singular and plural save count and button labels", () => {
+  assert.equal(formatSaveCountLabel(0), "deadlines to save");
+  assert.equal(formatSaveCountLabel(1), "deadline to save");
+  assert.equal(formatSaveCountLabel(3), "deadlines to save");
+  assert.equal(formatSaveCountLabel(10), "deadlines to save");
+
+  assert.equal(formatSaveButtonLabel(0), "Save 0 deadlines");
+  assert.equal(formatSaveButtonLabel(1), "Save 1 deadline");
+  assert.equal(formatSaveButtonLabel(3), "Save 3 deadlines");
+  assert.equal(formatSaveButtonLabel(10), "Save 10 deadlines");
+});
+
+test("draft helpers track empty, dirty, and cleared states", () => {
+  const today = "2026-12-13";
+  const drafts = createEmptyDrafts();
+  assert.deepEqual(drafts, { addText: "", manual: null, reviewEdits: null });
+  assert.equal(hasUnsavedContent(drafts, [], today), false);
+
+  drafts.addText = "Lab report due Friday";
+  assert.equal(hasUnsavedContent(drafts, [], today), true);
+
+  clearAllDrafts(drafts);
+  assert.deepEqual(drafts, { addText: "", manual: null, reviewEdits: null });
+  assert.equal(hasUnsavedContent(drafts, [], today), false);
+
+  const defaultCard = {
+    title: "",
+    due_date: today,
+    due_time: "",
+    category: "student",
+    priority: "medium",
+    notes: "",
+  };
+  assert.equal(isManualDraftDirty(defaultCard, today), false);
+  drafts.manual = [{ ...defaultCard }];
+  assert.equal(hasUnsavedContent(drafts, [], today), false);
+
+  drafts.manual = [{ ...defaultCard }, { ...defaultCard }];
+  assert.equal(hasUnsavedContent(drafts, [], today), true);
+
+  drafts.manual = [{ ...defaultCard, title: "Quiz" }];
+  assert.equal(isManualDraftDirty(drafts.manual[0], today), true);
+  assert.equal(hasUnsavedContent(drafts, [], today), true);
+
+  clearAllDrafts(drafts);
+  assert.equal(hasUnsavedContent(drafts, [{ title: "Extracted" }], today), true);
+  assert.equal(hasUnsavedContent(drafts, [], today), false);
 });
