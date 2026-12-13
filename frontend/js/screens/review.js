@@ -66,8 +66,8 @@ function validateManualFields(d) {
   const title = (d.title || "").trim();
   if (!title) {
     errors.title = "Title is required";
-  } else if (title.length > 200) {
-    errors.title = "Title must be 200 characters or fewer";
+  } else if (title.length > 120) {
+    errors.title = "Title must be 120 characters or fewer";
   }
   if (!d.due_date) {
     errors.due_date = "Date is required";
@@ -501,7 +501,7 @@ export function renderReviewScreen(
         id: `rev-title-${seq}`,
         className: "input-chip manual-input",
         type: "text",
-        maxlength: 200,
+        maxlength: 120,
         placeholder: "e.g. DBMS assignment 2",
         value: draft.title,
         required: true,
