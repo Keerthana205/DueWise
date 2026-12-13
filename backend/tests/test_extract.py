@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session
 
 from app import ai_provider
 from app.ai_provider import GeminiProvider
-from app.models import Deadline, ExtractionLog
+from app.models import DailyCounter, Deadline, ExtractionLog
+from app.rate_limit import GLOBAL_AI_COUNTER_KEY, user_ai_counter_key
 
 KOLKATA_TZ = ZoneInfo("Asia/Kolkata")
 
@@ -291,6 +292,8 @@ def test_extract_rate_limit_30_per_kolkata_day(
                 created_at=day_start_utc + timedelta(minutes=i + 1),
             )
         )
+    db_session.add(DailyCounter(day=now_kolkata.date() - timedelta(days=1), key=user_ai_counter_key(user_id), count=5))
+    db_session.add(DailyCounter(day=now_kolkata.date(), key=user_ai_counter_key(user_id), count=29))
     db_session.commit()
 
     stub = StubProvider(["[]", "[]"])
@@ -386,6 +389,9 @@ def test_extract_global_daily_cap_enforced_across_users(
                 created_at=day_start_utc + timedelta(minutes=i + 1),
             )
         )
+    db_session.add(DailyCounter(day=now_kolkata.date() - timedelta(days=1), key=GLOBAL_AI_COUNTER_KEY, count=1))
+    db_session.add(DailyCounter(day=now_kolkata.date(), key=GLOBAL_AI_COUNTER_KEY, count=2))
+    db_session.add(DailyCounter(day=now_kolkata.date(), key=user_ai_counter_key(user1_id), count=2))
     db_session.commit()
 
     stub = StubProvider(["[]", "[]"])
@@ -480,6 +486,8 @@ def test_get_usage_counts_kolkata_today_including_failures(
             created_at=day_start_utc + timedelta(minutes=5),
         )
     )
+    db_session.add(DailyCounter(day=now_kolkata.date() - timedelta(days=1), key=user_ai_counter_key(user_id), count=1))
+    db_session.add(DailyCounter(day=now_kolkata.date(), key=user_ai_counter_key(user_id), count=2))
     db_session.commit()
 
     resp = client.get("/usage", headers=headers)

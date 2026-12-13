@@ -1,11 +1,14 @@
-from datetime import datetime, time, timezone
+from datetime import date, datetime
 import time as time_mod
 from fastapi import HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import delete, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import APP_TZ, get_settings
-from app.models import ExtractionLog
+from app.models import DailyCounter, ExtractionLog
 
 GLOBAL_CAPACITY_MESSAGE = (
     "DueWise has reached its daily AI capacity. Manual entry still works."
@@ -20,19 +23,77 @@ AI_INVALID_OUTPUT_MESSAGE = (
     "Could not extract structured deadlines. Please try again or add the deadline manually."
 )
 
+SIGNUP_COUNTER_KEY = "signup"
+GLOBAL_AI_COUNTER_KEY = "ai_global"
+
+
+def user_ai_counter_key(user_id: int) -> str:
+    return f"ai_user:{user_id}"
+
+
+def _ensure_counter_row(db: Session, day_local: date, key: str) -> None:
+    bind = db.get_bind()
+    dialect_name = bind.dialect.name if bind is not None else ""
+    if dialect_name == "sqlite":
+        stmt = (
+            sqlite_insert(DailyCounter)
+            .values(day=day_local, key=key, count=0)
+            .on_conflict_do_nothing(index_elements=["day", "key"])
+        )
+        db.execute(stmt)
+        return
+    if dialect_name == "postgresql":
+        stmt = (
+            pg_insert(DailyCounter)
+            .values(day=day_local, key=key, count=0)
+            .on_conflict_do_nothing(index_elements=["day", "key"])
+        )
+        db.execute(stmt)
+        return
+
+    existing = db.scalar(
+        select(DailyCounter.count).where(DailyCounter.day == day_local, DailyCounter.key == key)
+    )
+    if existing is None:
+        try:
+            with db.begin_nested():
+                db.add(DailyCounter(day=day_local, key=key, count=0))
+                db.flush()
+        except IntegrityError:
+            pass
+
+
+def reserve_counter_slot(db: Session, day_local: date, key: str, limit: int) -> bool:
+    """Atomically increment (day, key) if count < limit. Returns True if reserved."""
+    if limit <= 0:
+        return False
+    _ensure_counter_row(db, day_local, key)
+    res = db.execute(
+        update(DailyCounter)
+        .where(
+            DailyCounter.day == day_local,
+            DailyCounter.key == key,
+            DailyCounter.count < limit,
+        )
+        .values(count=DailyCounter.count + 1)
+    )
+    return (res.rowcount or 0) > 0
+
+
+def delete_user_counters(db: Session, user_id: int) -> None:
+    """Remove per-user daily counters while preserving global and signup counters."""
+    db.execute(delete(DailyCounter).where(DailyCounter.key == user_ai_counter_key(user_id)))
+
 
 def get_user_daily_usage(db: Session, user_id: int) -> tuple[int, int, datetime]:
     """Return (used_today, daily_limit, now_local) for the current Asia/Kolkata day."""
     settings = get_settings()
     now_local = datetime.now(APP_TZ)
-    day_start_utc = datetime.combine(now_local.date(), time.min, tzinfo=APP_TZ).astimezone(
-        timezone.utc
-    )
     used_today = (
         db.scalar(
-            select(func.count(ExtractionLog.id)).where(
-                ExtractionLog.user_id == user_id,
-                ExtractionLog.created_at >= day_start_utc,
+            select(DailyCounter.count).where(
+                DailyCounter.day == now_local.date(),
+                DailyCounter.key == user_ai_counter_key(user_id),
             )
         )
         or 0
@@ -41,33 +102,30 @@ def get_user_daily_usage(db: Session, user_id: int) -> tuple[int, int, datetime]
 
 
 def enforce_ai_rate_limits(db: Session, user_id: int) -> datetime:
-    """Check global and per-user daily AI limits (midnight Asia/Kolkata) and return now in APP_TZ."""
+    """Atomically reserve global and per-user AI slots and commit before calling Gemini."""
     settings = get_settings()
-    used_today, daily_limit, now_local = get_user_daily_usage(db=db, user_id=user_id)
-    day_start_utc = datetime.combine(now_local.date(), time.min, tzinfo=APP_TZ).astimezone(
-        timezone.utc
-    )
+    now_local = datetime.now(APP_TZ)
+    today_local = now_local.date()
 
-    used_global_today = (
-        db.scalar(
-            select(func.count(ExtractionLog.id)).where(
-                ExtractionLog.created_at >= day_start_utc,
-            )
-        )
-        or 0
-    )
-    if used_global_today >= settings.GLOBAL_DAILY_AI_LIMIT:
+    if not reserve_counter_slot(
+        db, today_local, GLOBAL_AI_COUNTER_KEY, settings.GLOBAL_DAILY_AI_LIMIT
+    ):
+        db.rollback()
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail=GLOBAL_CAPACITY_MESSAGE,
         )
 
-    if used_today >= daily_limit:
+    if not reserve_counter_slot(
+        db, today_local, user_ai_counter_key(user_id), settings.EXTRACTION_DAILY_LIMIT
+    ):
+        db.rollback()
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Daily extraction limit reached. Please try again tomorrow.",
         )
 
+    db.commit()
     return now_local
 
 

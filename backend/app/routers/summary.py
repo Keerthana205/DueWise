@@ -34,8 +34,6 @@ def summarize(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> SummaryResponse:
-    now_local = enforce_ai_rate_limits(db=db, user_id=current_user.id)
-
     open_deadlines = db.scalars(
         select(Deadline)
         .where(Deadline.user_id == current_user.id, Deadline.status == "open")
@@ -45,6 +43,8 @@ def summarize(
 
     if not open_deadlines:
         return SummaryResponse(items=[NO_OPEN_DEADLINES_MESSAGE])
+
+    now_local = enforce_ai_rate_limits(db=db, user_id=current_user.id)
 
     summary_payload = [
         {
