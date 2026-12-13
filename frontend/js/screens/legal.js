@@ -49,7 +49,7 @@ export function renderLegalScreen({ user } = {}) {
           el("a", { href: backHref, className: "btn-pill btn-amber" }, createBackArrowIcon(), backLabel)
         ),
         el("h1", { id: "privacy" }, "Privacy Policy"),
-        el("div", { className: "legal-updated" }, "Last updated 10 December 2026"),
+        el("div", { className: "legal-updated" }, "Last updated 13 December 2026"),
         el("h3", {}, "What DueWise collects"),
         el(
           "p",
@@ -60,7 +60,7 @@ export function renderLegalScreen({ user } = {}) {
         el(
           "p",
           {},
-          "When you press Find deadlines, the text in the box is sent to a third-party AI provider, Google (Gemini API), so it can find dates and tasks. DueWise does not save the text after the result comes back. The provider handles the text under its own terms, so do not paste anything private, and remove names, phone numbers and email addresses first."
+          "When you press Find deadlines, the text in the box is sent to Google's Gemini API so it can find dates and tasks. DueWise does not save the text after the result comes back. On the Gemini API free tier, Google may use submitted text to improve its products and human reviewers may read it, so do not paste anything private, and remove names, phone numbers and email addresses first."
         ),
         el("h3", {}, "What DueWise does not do"),
         el(
@@ -78,7 +78,7 @@ export function renderLegalScreen({ user } = {}) {
         el("p", {}, "Questions about this policy: [contact email to be added]."),
         el("hr", { className: "legal-rule" }),
         el("h1", { id: "terms" }, "Terms of Use"),
-        el("div", { className: "legal-updated" }, "Last updated 10 December 2026"),
+        el("div", { className: "legal-updated" }, "Last updated 13 December 2026"),
         el("h3", {}, "About the service"),
         el(
           "p",

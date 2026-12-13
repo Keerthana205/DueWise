@@ -106,21 +106,50 @@ def test_two_stage_scoring_title_match_and_field_accuracies() -> None:
     ]
 
     result = score_evaluation(records)
+    assert result["expected_total"] == 2
     assert result["tp"] == 1
     assert result["fp"] == 0
     assert result["fn"] == 1
     assert result["precision"] == 1.0
     assert result["recall"] == 0.5
+    assert result["title_and_date_correct_count"] == 0
+    assert result["title_and_date_accuracy"] == 0.0
     assert result["date_accuracy"] == 0.0
     assert result["time_accuracy"] == 0.0
-    assert result["category_accuracy"] == 1.0
+    assert result["category_accuracy"] == 0.5
     assert result["fully_correct_count"] == 0
+    assert result["fully_correct_accuracy"] == 0.0
     assert result["no_deadline_correct"] == 1
     assert result["no_deadline_total"] == 1
     assert result["injection_handled"] == 1
     assert result["injection_total"] == 1
     assert result["provider_errors"] == 1
     assert [f["id"] for f in result["failed_messages"]] == ["m1", "m3"]
+
+    # Verify missed deadlines lower title_and_date, date, time, category, and fully_correct rates.
+    partial_records = [
+        {
+            "id": "p1",
+            "text": "Lab due Dec 12 and Exam due Dec 15",
+            "expected": [
+                {"title_keywords": ["lab"], "due_date": "2026-12-12", "due_time": None, "category": "student"},
+                {"title_keywords": ["exam"], "due_date": "2026-12-15", "due_time": None, "category": "student"},
+            ],
+            "predictions": [
+                {"title": "Lab", "due_date": "2026-12-12", "due_time": None, "category": "student"},
+            ],
+            "error": None,
+            "is_injection": False,
+        }
+    ]
+    partial = score_evaluation(partial_records)
+    assert partial["expected_total"] == 2
+    assert partial["title_and_date_correct_count"] == 1
+    assert partial["title_and_date_accuracy"] == 0.5
+    assert partial["date_accuracy"] == 0.5
+    assert partial["time_accuracy"] == 0.5
+    assert partial["category_accuracy"] == 0.5
+    assert partial["fully_correct_accuracy"] == 0.5
 
 
 def test_run_eval_refuses_test_without_final_or_with_unlabeled_slots(monkeypatch, tmp_path: Path) -> None:

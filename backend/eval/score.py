@@ -136,8 +136,9 @@ def score_evaluation(records: list[dict[str, Any]]) -> dict[str, Any]:
             }
         )
 
+    total_expected = tp + fn
     precision = _safe_rate(tp, tp + fp)
-    recall = _safe_rate(tp, tp + fn)
+    recall = _safe_rate(tp, total_expected)
     f1 = (
         round(2 * precision * recall / (precision + recall), 4)
         if precision is not None and recall is not None and (precision + recall) > 0
@@ -146,17 +147,20 @@ def score_evaluation(records: list[dict[str, Any]]) -> dict[str, Any]:
 
     return {
         "messages_evaluated": len(records),
+        "expected_total": total_expected,
         "tp": tp,
         "fp": fp,
         "fn": fn,
         "precision": precision,
         "recall": recall,
         "f1": f1,
-        "date_accuracy": _safe_rate(date_correct, tp),
-        "time_accuracy": _safe_rate(time_correct, tp),
-        "category_accuracy": _safe_rate(category_correct, tp),
+        "title_and_date_correct_count": date_correct,
+        "title_and_date_accuracy": _safe_rate(date_correct, total_expected),
+        "date_accuracy": _safe_rate(date_correct, total_expected),
+        "time_accuracy": _safe_rate(time_correct, total_expected),
+        "category_accuracy": _safe_rate(category_correct, total_expected),
         "fully_correct_count": fully_correct,
-        "fully_correct_accuracy": _safe_rate(fully_correct, tp),
+        "fully_correct_accuracy": _safe_rate(fully_correct, total_expected),
         "no_deadline_correct": no_deadline_correct,
         "no_deadline_total": no_deadline_total,
         "no_deadline_accuracy": _safe_rate(no_deadline_correct, no_deadline_total),

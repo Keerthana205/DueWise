@@ -166,10 +166,13 @@ def main() -> int:
         f"F1: {_format_pct(report['f1'])}"
     )
     print(
-        f"Among Matched -> Date: {_format_pct(report['date_accuracy'])}, "
+        f"All Expected ({report['expected_total']}) -> "
+        f"Title & Date: {report['title_and_date_correct_count']}/{report['expected_total']} "
+        f"({_format_pct(report['title_and_date_accuracy'])}), "
+        f"Date: {_format_pct(report['date_accuracy'])}, "
         f"Time: {_format_pct(report['time_accuracy'])}, "
         f"Category: {_format_pct(report['category_accuracy'])}, "
-        f"Fully Correct: {report['fully_correct_count']}/{report['tp']} "
+        f"Fully Correct: {report['fully_correct_count']}/{report['expected_total']} "
         f"({_format_pct(report['fully_correct_accuracy'])})"
     )
     print(

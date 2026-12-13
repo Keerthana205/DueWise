@@ -168,7 +168,7 @@ export function renderAddTextScreen({
     el(
       "p",
       { className: "teal-notice-body" },
-      "It is sent to a third-party AI provider to find deadlines, and is not stored. ",
+      "It is sent to Google's Gemini API to find deadlines and is not stored by DueWise. On the free tier, Google may use it to improve its products and human reviewers may read it. ",
       el("a", { href: "#/legal#privacy", className: "teal-notice-link" }, "Privacy Policy")
     )
   );
