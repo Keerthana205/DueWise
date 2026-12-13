@@ -1,5 +1,5 @@
 import { extractDeadlines } from "../api.js";
-import { el } from "../format.js";
+import { el, isDueWiseDailyLimitError } from "../format.js";
 
 function buildExtractSkeleton() {
   const row = (w1, w2) =>
@@ -110,12 +110,13 @@ export function renderAddTextScreen({
       navigate("#/review");
     } catch (err) {
       if (err.status === 401) return;
-      if (refreshUsage) await refreshUsage();
+      const latestUsage = refreshUsage ? await refreshUsage() : usage;
+      const curUsed = latestUsage ? latestUsage.used : 0;
+      const curLimit = latestUsage ? latestUsage.limit : 30;
+      mobileUsageLine.textContent = `${curUsed} of ${curLimit} AI requests used today`;
       stateSlot.textContent = "";
 
-      if (err.status === 429) {
-        const curUsed = usage ? usage.used : 30;
-        const curLimit = usage ? usage.limit : 30;
+      if (isDueWiseDailyLimitError(err)) {
         stateSlot.appendChild(
           el(
             "div",

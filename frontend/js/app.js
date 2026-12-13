@@ -148,7 +148,7 @@ function renderConnectionErrorScreen(detail) {
 }
 
 async function refreshUsage() {
-  if (!getToken()) return;
+  if (!getToken()) return state.usage;
   try {
     state.usage = await getUsage();
     const countEl = document.getElementById("sidebar-usage-count");
@@ -163,6 +163,7 @@ async function refreshUsage() {
   } catch (_err) {
     // Ignore transient usage refresh errors
   }
+  return state.usage;
 }
 
 function updateSidebarBadges({ open = 0, today = 0, overdue = 0 }) {

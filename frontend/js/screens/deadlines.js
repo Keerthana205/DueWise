@@ -15,6 +15,7 @@ import {
   formatCategoryLabel,
   formatMobileRelativeLabel,
   formatRelativeLabel,
+  isDueWiseDailyLimitError,
 } from "../format.js";
 
 let cachedSummary = null;
@@ -551,13 +552,20 @@ export function renderDeadlinesScreen({
         retryBtn.hidden = false;
         paintSummary(cachedSummary);
       } catch (err) {
+        if (err.status === 401) return;
+        if (refreshUsage) await refreshUsage();
         retryBtn.hidden = false;
         bodySlot.textContent = "";
+        const errTitle = isDueWiseDailyLimitError(err)
+          ? "Daily limit reached"
+          : err.status === 429
+            ? "AI service is busy"
+            : "Summary unavailable";
         bodySlot.appendChild(
           el(
             "div",
             { className: "error-card do-first-err-box", role: "alert" },
-            el("div", { className: "card-title-16" }, err.status === 429 ? "Daily limit reached" : "Summary unavailable"),
+            el("div", { className: "card-title-16" }, errTitle),
             el("p", { className: "do-first-err-msg" }, err.detail || "Please try again later.")
           )
         );

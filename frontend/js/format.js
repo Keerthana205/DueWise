@@ -207,6 +207,15 @@ export function toKolkataTimeInput(dueAtIso, allDay) {
   return `${String(p.hour).padStart(2, "0")}:${String(p.minute).padStart(2, "0")}`;
 }
 
+export function isDueWiseDailyLimitError(err) {
+  if (!err || err.status !== 429) return false;
+  const detail = String(err.detail || "").toLowerCase();
+  return (
+    detail.includes("daily extraction limit") ||
+    detail.includes("daily ai capacity")
+  );
+}
+
 export function getInitials(email) {
   if (!email) return "D";
   const local = (email.split("@")[0] || "").trim();

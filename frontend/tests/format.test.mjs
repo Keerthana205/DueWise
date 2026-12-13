@@ -13,6 +13,7 @@ import {
   formatSaveCountLabel,
   formatShortDateOnly,
   getInitials,
+  isDueWiseDailyLimitError,
   formatLongTodayKolkata,
   toKolkataDateInput,
   toKolkataTimeInput,
@@ -195,4 +196,20 @@ test("draft helpers track empty, dirty, and cleared states", () => {
   clearAllDrafts(drafts);
   assert.equal(hasUnsavedContent(drafts, [{ title: "Extracted" }], today), true);
   assert.equal(hasUnsavedContent(drafts, [], today), false);
+});
+
+test("isDueWiseDailyLimitError distinguishes DueWise limits from provider 429", () => {
+  assert.equal(
+    isDueWiseDailyLimitError({ status: 429, detail: "Daily extraction limit reached. Please try again tomorrow." }),
+    true
+  );
+  assert.equal(
+    isDueWiseDailyLimitError({ status: 429, detail: "DueWise has reached its daily AI capacity. Manual entry still works." }),
+    true
+  );
+  assert.equal(
+    isDueWiseDailyLimitError({ status: 429, detail: "The AI service is busy. Try again in a minute, or add the deadline manually." }),
+    false
+  );
+  assert.equal(isDueWiseDailyLimitError({ status: 503, detail: "Daily extraction limit" }), false);
 });
