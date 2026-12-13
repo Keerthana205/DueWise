@@ -24,6 +24,7 @@ import {
   hasUnsavedContent,
   isManualDraftDirty,
 } from "../js/drafts.js";
+import { clearCachedSummary, getSummaryEpoch } from "../js/screens/deadlines.js";
 
 test("formats timed deadline in Asia/Kolkata", () => {
   const now = new Date("2026-12-10T04:30:00Z"); // Thu 10 Dec 10:00 IST
@@ -212,4 +213,14 @@ test("isDueWiseDailyLimitError distinguishes DueWise limits from provider 429", 
     false
   );
   assert.equal(isDueWiseDailyLimitError({ status: 503, detail: "Daily extraction limit" }), false);
+});
+
+test("clearCachedSummary increments summaryEpoch to invalidate in-flight summary fetches", () => {
+  const e0 = getSummaryEpoch();
+  clearCachedSummary();
+  const e1 = getSummaryEpoch();
+  clearCachedSummary();
+  const e2 = getSummaryEpoch();
+  assert.equal(e1, e0 + 1);
+  assert.equal(e2, e1 + 1);
 });

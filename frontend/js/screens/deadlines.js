@@ -19,9 +19,15 @@ import {
 } from "../format.js";
 
 let cachedSummary = null;
+let summaryEpoch = 0;
 
 export function clearCachedSummary() {
   cachedSummary = null;
+  summaryEpoch += 1;
+}
+
+export function getSummaryEpoch() {
+  return summaryEpoch;
 }
 
 function buildListSkeleton() {
@@ -540,6 +546,7 @@ export function renderDeadlinesScreen({
     );
 
     async function fetchAndPaintSummary(triggerBtn) {
+      const epoch = summaryEpoch;
       if (triggerBtn) {
         triggerBtn.disabled = true;
         triggerBtn.textContent = triggerBtn === retryBtn ? "Retrying..." : "Loading...";
@@ -547,13 +554,16 @@ export function renderDeadlinesScreen({
       retryBtn.disabled = true;
       try {
         const res = await getSummary();
+        if (epoch !== summaryEpoch) return;
         if (refreshUsage) await refreshUsage();
+        if (epoch !== summaryEpoch) return;
         cachedSummary = res.items || [];
         retryBtn.hidden = false;
         paintSummary(cachedSummary);
       } catch (err) {
-        if (err.status === 401) return;
+        if (err.status === 401 || epoch !== summaryEpoch) return;
         if (refreshUsage) await refreshUsage();
+        if (epoch !== summaryEpoch) return;
         retryBtn.hidden = false;
         bodySlot.textContent = "";
         const errTitle = isDueWiseDailyLimitError(err)
@@ -570,6 +580,9 @@ export function renderDeadlinesScreen({
           )
         );
       } finally {
+        if (triggerBtn && triggerBtn !== retryBtn) {
+          triggerBtn.disabled = false;
+        }
         retryBtn.disabled = false;
         retryBtn.textContent = "";
         retryBtn.appendChild(createRefreshIcon());
