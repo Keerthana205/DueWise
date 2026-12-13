@@ -6,7 +6,7 @@ from app.models import Deadline, ExtractionLog, User
 
 
 def _register_and_login(client: TestClient, email: str = "delete@example.com") -> tuple[dict[str, str], int]:
-    reg = client.post("/auth/register", json={"email": email, "password": "strongpassword123"})
+    reg = client.post("/auth/register", json={"email": email, "password": "strongpassword123", "confirm_adult": True})
     assert reg.status_code == 201
     user_id = reg.json()["id"]
     login = client.post("/auth/login", json={"email": email, "password": "strongpassword123"})

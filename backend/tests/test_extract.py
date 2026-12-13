@@ -19,7 +19,7 @@ KOLKATA_TZ = ZoneInfo("Asia/Kolkata")
 def _register_and_login(client: TestClient, email: str = "extract@example.com") -> dict[str, str]:
     reg = client.post(
         "/auth/register",
-        json={"email": email, "password": "strongpassword123"},
+        json={"email": email, "password": "strongpassword123", "confirm_adult": True},
     )
     assert reg.status_code == 201
     login = client.post(

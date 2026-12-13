@@ -57,6 +57,14 @@ DeadlineStatus = Literal["open", "done"]
 class RegisterRequest(BaseModel):
     email: NormalizedEmail
     password: str
+    confirm_adult: bool
+
+    @field_validator("confirm_adult")
+    @classmethod
+    def validate_confirm_adult(cls, value: bool) -> bool:
+        if value is not True:
+            raise ValueError("You must confirm you are 18 or older to create an account.")
+        return value
 
     @field_validator("password")
     @classmethod

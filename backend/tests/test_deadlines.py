@@ -8,7 +8,7 @@ from app.routers import deadlines as deadlines_router
 
 
 def _auth_headers(client: TestClient, email: str = "user@example.com") -> dict[str, str]:
-    reg = client.post("/auth/register", json={"email": email, "password": "strongpassword123"})
+    reg = client.post("/auth/register", json={"email": email, "password": "strongpassword123", "confirm_adult": True})
     assert reg.status_code == 201
     login = client.post("/auth/login", json={"email": email, "password": "strongpassword123"})
     assert login.status_code == 200

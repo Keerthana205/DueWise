@@ -66,7 +66,7 @@ export function renderLegalScreen({ user } = {}) {
         el(
           "p",
           {},
-          "It does not sell your data, show advertising, or read your inbox. It only sees text you choose to paste."
+          "DueWise is intended for people aged 18 or over and is not for under-18s. It does not sell your data, show advertising, or read your inbox. It only sees text you choose to paste."
         ),
         el("h3", {}, "Your choices"),
         el(
@@ -83,7 +83,7 @@ export function renderLegalScreen({ user } = {}) {
         el(
           "p",
           {},
-          "DueWise is a free tool that helps you keep track of deadlines. It is run by an individual developer and is provided as it is, with no promise that it will always be available."
+          "DueWise is a free tool for people aged 18 or over (and is not for under-18s) that helps you keep track of deadlines. It is run by an individual developer and is provided as it is, with no promise that it will always be available."
         ),
         el("h3", {}, "AI results can be wrong"),
         el(

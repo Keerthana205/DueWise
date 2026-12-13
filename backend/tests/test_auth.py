@@ -21,10 +21,31 @@ def test_missing_secret_key_fails(monkeypatch: pytest.MonkeyPatch) -> None:
         get_settings.cache_clear()
 
 
+def test_register_requires_confirm_adult(client: TestClient) -> None:
+    missing = client.post(
+        "/auth/register",
+        json={"email": "missing@example.com", "password": "strongpassword123"},
+    )
+    assert missing.status_code == 422
+
+    false_val = client.post(
+        "/auth/register",
+        json={"email": "minor@example.com", "password": "strongpassword123", "confirm_adult": False},
+    )
+    assert false_val.status_code == 422
+
+    true_val = client.post(
+        "/auth/register",
+        json={"email": "adult@example.com", "password": "strongpassword123", "confirm_adult": True},
+    )
+    assert true_val.status_code == 201
+    assert "confirm_adult" not in true_val.json()
+
+
 def test_register_success_normalizes_email_and_hides_password_hash(client: TestClient) -> None:
     response = client.post(
         "/auth/register",
-        json={"email": "  Alice.Example@Example.COM  ", "password": "strongpassword123"},
+        json={"email": "  Alice.Example@Example.COM  ", "password": "strongpassword123", "confirm_adult": True},
     )
     assert response.status_code == 201
     data = response.json()
@@ -38,13 +59,13 @@ def test_register_success_normalizes_email_and_hides_password_hash(client: TestC
 def test_register_duplicate_email_case_insensitive(client: TestClient) -> None:
     first = client.post(
         "/auth/register",
-        json={"email": "user@example.com", "password": "strongpassword123"},
+        json={"email": "user@example.com", "password": "strongpassword123", "confirm_adult": True},
     )
     assert first.status_code == 201
 
     second = client.post(
         "/auth/register",
-        json={"email": "USER@example.com ", "password": "anotherpassword123"},
+        json={"email": "USER@example.com ", "password": "anotherpassword123", "confirm_adult": True},
     )
     assert second.status_code == 409
 
@@ -52,7 +73,7 @@ def test_register_duplicate_email_case_insensitive(client: TestClient) -> None:
 def test_register_invalid_email_rejected(client: TestClient) -> None:
     response = client.post(
         "/auth/register",
-        json={"email": "not-an-email", "password": "strongpassword123"},
+        json={"email": "not-an-email", "password": "strongpassword123", "confirm_adult": True},
     )
     assert response.status_code == 422
 
@@ -60,7 +81,7 @@ def test_register_invalid_email_rejected(client: TestClient) -> None:
 def test_register_password_too_short_rejected(client: TestClient) -> None:
     response = client.post(
         "/auth/register",
-        json={"email": "short@example.com", "password": "short7"},
+        json={"email": "short@example.com", "password": "short7", "confirm_adult": True},
     )
     assert response.status_code == 422
 
@@ -69,7 +90,7 @@ def test_register_password_over_72_bytes_rejected(client: TestClient) -> None:
     ascii_long = "a" * 73
     resp_ascii = client.post(
         "/auth/register",
-        json={"email": "long1@example.com", "password": ascii_long},
+        json={"email": "long1@example.com", "password": ascii_long, "confirm_adult": True},
     )
     assert resp_ascii.status_code == 422
     assert "72 bytes" in resp_ascii.text
@@ -78,7 +99,7 @@ def test_register_password_over_72_bytes_rejected(client: TestClient) -> None:
     utf8_long = "\U0001f600" * 25
     resp_utf8 = client.post(
         "/auth/register",
-        json={"email": "long2@example.com", "password": utf8_long},
+        json={"email": "long2@example.com", "password": utf8_long, "confirm_adult": True},
     )
     assert resp_utf8.status_code == 422
     assert "72 bytes" in resp_utf8.text
@@ -87,7 +108,7 @@ def test_register_password_over_72_bytes_rejected(client: TestClient) -> None:
 def test_login_success_and_me_protected_route(client: TestClient) -> None:
     reg = client.post(
         "/auth/register",
-        json={"email": "bob@example.com", "password": "securepassword1"},
+        json={"email": "bob@example.com", "password": "securepassword1", "confirm_adult": True},
     )
     assert reg.status_code == 201
 
@@ -114,7 +135,7 @@ def test_login_success_and_me_protected_route(client: TestClient) -> None:
 def test_login_unknown_email_and_wrong_password_return_same_401(client: TestClient) -> None:
     client.post(
         "/auth/register",
-        json={"email": "known@example.com", "password": "correctpassword"},
+        json={"email": "known@example.com", "password": "correctpassword", "confirm_adult": True},
     )
 
     unknown_resp = client.post(
@@ -147,7 +168,7 @@ def test_protected_route_rejects_missing_invalid_and_expired_tokens(
     # Expired token (very short expiry)
     reg = client.post(
         "/auth/register",
-        json={"email": "expiry@example.com", "password": "securepassword1"},
+        json={"email": "expiry@example.com", "password": "securepassword1", "confirm_adult": True},
     )
     user_id = reg.json()["id"]
     short_token = create_access_token(user_id=user_id, expires_delta=timedelta(milliseconds=10))
@@ -228,9 +249,9 @@ def test_register_daily_new_user_cap_429(
     )
     db_session.commit()
 
-    r1 = client.post("/auth/register", json={"email": "u1@example.com", "password": "strongpassword1"})
-    r2 = client.post("/auth/register", json={"email": "u2@example.com", "password": "strongpassword1"})
-    r3 = client.post("/auth/register", json={"email": "u3@example.com", "password": "strongpassword1"})
+    r1 = client.post("/auth/register", json={"email": "u1@example.com", "password": "strongpassword1", "confirm_adult": True})
+    r2 = client.post("/auth/register", json={"email": "u2@example.com", "password": "strongpassword1", "confirm_adult": True})
+    r3 = client.post("/auth/register", json={"email": "u3@example.com", "password": "strongpassword1", "confirm_adult": True})
 
     assert r1.status_code == 201
     assert r2.status_code == 201

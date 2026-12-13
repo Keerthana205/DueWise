@@ -106,10 +106,10 @@ async function apiRequest(path, options = {}) {
   return data;
 }
 
-export function registerUser(email, password) {
+export function registerUser(email, password, confirmAdult = false) {
   return apiRequest("/auth/register", {
     method: "POST",
-    body: { email, password },
+    body: { email, password, confirm_adult: Boolean(confirmAdult) },
     auth: false,
     skipAuthRedirect: true,
   });

@@ -16,7 +16,7 @@ from app.rate_limit import GLOBAL_AI_COUNTER_KEY, SIGNUP_COUNTER_KEY, user_ai_co
 
 
 def _auth_headers(client: TestClient, email: str, password: str = "password123") -> tuple[dict[str, str], int]:
-    reg = client.post("/auth/register", json={"email": email, "password": password})
+    reg = client.post("/auth/register", json={"email": email, "password": password, "confirm_adult": True})
     assert reg.status_code == 201, reg.text
     user_id = reg.json()["id"]
     login = client.post("/auth/login", json={"email": email, "password": password})
@@ -76,7 +76,7 @@ def test_delete_and_reregister_cannot_bypass_signup_or_global_ai_caps(client, db
         # Re-registering uses the 2nd and final signup slot.
         headers2, _user2_id = _auth_headers(client, "u1@example.com")
         # 3rd signup is blocked even though u1 deleted their first account.
-        blocked_reg = client.post("/auth/register", json={"email": "u3@example.com", "password": "password123"})
+        blocked_reg = client.post("/auth/register", json={"email": "u3@example.com", "password": "password123", "confirm_adult": True})
         assert blocked_reg.status_code == 429
 
         # Global AI cap is 2: 1st was used before deletion, so only 1 more is allowed.

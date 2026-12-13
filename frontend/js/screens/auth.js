@@ -122,6 +122,13 @@ export function renderAuthScreen(mode, { onSignedIn, navigate }) {
         minlength: 8,
       })
     : null;
+  const adultCheckbox = isRegister
+    ? el("input", {
+        id: "auth-adult",
+        type: "checkbox",
+        required: true,
+      })
+    : null;
 
   const submitBtn = el(
     "button",
@@ -159,13 +166,17 @@ export function renderAuthScreen(mode, { onSignedIn, navigate }) {
             showError("Passwords do not match.");
             return;
           }
+          if (!adultCheckbox.checked) {
+            showError("You must confirm you are 18 or older to create an account.");
+            return;
+          }
         }
 
         submitBtn.disabled = true;
         submitBtn.textContent = isRegister ? "Creating account..." : "Signing in...";
         try {
           if (isRegister) {
-            await registerUser(email, password);
+            await registerUser(email, password, adultCheckbox.checked);
           }
           const tokenData = await loginUser(email, password);
           setToken(tokenData.access_token);
@@ -188,6 +199,14 @@ export function renderAuthScreen(mode, { onSignedIn, navigate }) {
           { className: "field" },
           el("label", { for: "auth-confirm" }, "Confirm password"),
           confirmInput
+        )
+      : null,
+    isRegister
+      ? el(
+          "label",
+          { for: "auth-adult", className: "flex-row-center-10" },
+          adultCheckbox,
+          el("span", {}, "I confirm I am 18 or older")
         )
       : null,
     submitBtn
